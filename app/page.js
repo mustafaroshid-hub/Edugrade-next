@@ -247,6 +247,27 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       .app-shell { max-width: 860px !important; width: auto !important; margin-left: max(232px, calc((100vw - 628px) / 2)) !important; margin-right: auto !important; padding: 0 40px 80px !important; }
       .fab { right: 32px; bottom: 32px; }
     }
+    .tbl { position: relative; }
+    .thead, .trow { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 8px; padding: 0 12px 0 18px; }
+    .thead { position: sticky; top: 0; z-index: 3; height: 38px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text2); }
+    .th-btn { background: none; border: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; display: inline-flex; align-items: center; gap: 4px; padding: 0; cursor: pointer; }
+    .th-btn[data-on="1"] { color: var(--sky); }
+    .th-btn i { font-style: normal; font-size: 8px; }
+    .c-r { justify-self: end; text-align: right; }
+    .c-c { justify-self: center; }
+    .trow { position: relative; min-height: 60px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; animation: rowIn .45s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 40ms); -webkit-tap-highlight-color: transparent; }
+    .trow:last-child { border-bottom: none; }
+    .trow:nth-child(even) { background: color-mix(in srgb, var(--text) 2.6%, transparent); }
+    .trow[data-fail="1"] { background: color-mix(in srgb, var(--red) 6%, transparent); }
+    .trow:hover { background: color-mix(in srgb, var(--sky) 6%, transparent); }
+    .trow:active { background: color-mix(in srgb, var(--sky) 11%, transparent); }
+    .trow::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rowc, var(--sky)); box-shadow: 0 0 10px color-mix(in srgb, var(--rowc, var(--sky)) 55%, transparent); }
+    .trow[data-top="1"] { background: linear-gradient(90deg, color-mix(in srgb, var(--rowc) 12%, transparent), transparent 70%); }
+    .tgpa { font-family: var(--font-mono); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .ttot { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; width: 100%; }
+    .ttot b { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ttot .srow-bar { width: 100%; margin-top: 0; height: 3px; }
+    .gchip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 4px; border-radius: 8px; font-size: 11px; font-weight: 800; color: var(--gc); background: color-mix(in srgb, var(--gc) 15%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 28%, transparent); }
     @keyframes barGrow { from { width: 0; } }
     [style*="transition: width"] { animation: barGrow .9s cubic-bezier(.2,.7,.2,1) backwards; }
     .srow[data-top="1"] { background: linear-gradient(90deg, color-mix(in srgb, var(--rowc) 10%, transparent), transparent 65%); }
@@ -703,17 +724,36 @@ const getMaxMarks = (project) => {
 const pctOf = (total, max) => (max > 0 && typeof total === "number") ? Math.max(0, Math.min(100, (total / max) * 100)) : null;
 
 // ─── Student rows (phone-friendly replacement for the wide table) ─────────────
+const GradeChip = ({ grade, ok }) => <span className="gchip" style={{ "--gc": ok ? gradeColor(grade) : "var(--red)" }}>{grade}</span>;
+const TotalCell = ({ total, maxMarks, color }) => {
+  const pc = pctOf(total, maxMarks);
+  const tot = typeof total === "number" ? Math.round(total) : total;
+  return (
+    <div className="ttot c-r" title={pc !== null ? `${Math.round(pc)}%` : undefined}>
+      <b>{tot}</b>
+      {pc !== null && <div className="srow-bar" style={{ "--rowc": color }}><i style={{ width: `${pc}%` }} /></div>}
+    </div>
+  );
+};
+
 const StudentList = ({ students, onOpen, onDelete, maxMarks }) => {
   const [flt, setFlt] = useState("all");
+  const [sort, setSort] = useState({ k: "roll", dir: 1 });
   const byRoll = (a, b) => String(a.roll).localeCompare(String(b.roll), undefined, { numeric: true });
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+  const cmp = { roll: byRoll, gpa: (a, b) => num(a.gpa) - num(b.gpa) || byRoll(a, b), total: (a, b) => num(a.total) - num(b.total) || byRoll(a, b) }[sort.k];
   const np = students.filter(s => s.status === "PASS").length;
   const nf = students.length - np;
-  const list = [...students].sort(byRoll).filter(s => flt === "all" || (flt === "pass" ? s.status === "PASS" : s.status !== "PASS"));
+  const list = [...students].filter(s => flt === "all" || (flt === "pass" ? s.status === "PASS" : s.status !== "PASS")).sort((a, b) => cmp(a, b) * sort.dir);
   const chips = [
     { id: "all", label: `All ${students.length}`, c: "var(--sky)" },
     { id: "pass", label: `Passed ${np}`, c: "var(--green)" },
     { id: "fail", label: `Failed ${nf}`, c: "var(--red)" },
   ];
+  const pick = (k) => setSort(s => s.k === k ? { k, dir: -s.dir } : { k, dir: k === "roll" ? 1 : -1 });
+  const Th = ({ k, children, cls }) => (
+    <div className={cls}><button className="th-btn" data-on={sort.k === k ? "1" : "0"} onClick={() => pick(k)}>{children}{sort.k === k && <i>{sort.dir === 1 ? "▲" : "▼"}</i>}</button></div>
+  );
   return (
     <>
       <div style={{ display: "flex", gap: 7, padding: "10px 14px", borderBottom: "1px solid var(--border)", overflowX: "auto" }}>
@@ -721,25 +761,29 @@ const StudentList = ({ students, onOpen, onDelete, maxMarks }) => {
           <button key={c.id} className="chip" data-on={flt === c.id ? "1" : "0"} style={{ "--cc": c.c }} onClick={() => setFlt(c.id)}>{c.label}</button>
         ))}
       </div>
-      <div className="srow-scroll">
+      <div className="tbl srow-scroll" style={{ "--cols": "minmax(0,1fr) 46px 40px 58px 32px" }}>
+        <div className="thead">
+          <Th k="roll">Student</Th>
+          <Th k="gpa" cls="c-r">GPA</Th>
+          <div className="c-c">Grade</div>
+          <Th k="total" cls="c-r">Total</Th>
+          <span />
+        </div>
         {list.length === 0 ? (
           <div style={{ textAlign: "center", color: "var(--text2)", fontSize: 12.5, padding: "26px 0" }}>No students in this view</div>
         ) : list.map((s, idx) => {
           const ok = s.status === "PASS";
-          const pc = pctOf(s.total, maxMarks);
-          const tot = typeof s.total === "number" ? Math.round(s.total) : s.total;
+          const col = ok ? "var(--green)" : "var(--red)";
           return (
-            <div key={s.roll} className="srow" style={{ "--rowc": ok ? "var(--green)" : "var(--red)", "--i": Math.min(idx, 10) }} onClick={() => onOpen(s)}>
-              <div style={{ flex: 1, minWidth: 0 }}>
+            <div key={s.roll} className="trow" data-fail={ok ? "0" : "1"} style={{ "--rowc": col, "--i": Math.min(idx, 10) }} onClick={() => onOpen(s)}>
+              <div style={{ minWidth: 0 }}>
                 <div className="srow-name">{s.name}</div>
-                <div className="srow-meta"><span>Roll {s.roll}</span><span>{tot}{maxMarks > 0 ? ` / ${maxMarks}` : ""}{pc !== null ? ` · ${Math.round(pc)}%` : ""}</span></div>
-                {pc !== null && <div className="srow-bar"><i style={{ width: `${pc}%` }} /></div>}
+                <div className="srow-meta"><span>Roll {s.roll}</span></div>
               </div>
-              <div className="srow-right">
-                <div className="srow-gpa" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
-                <div className="srow-pills">{ok ? <Pill color={gradeColor(s.grade)}>{s.grade}</Pill> : <Pill color="var(--red)">FAIL</Pill>}</div>
-              </div>
-              <button className="srow-del" aria-label={`Remove ${s.name}`} onClick={e => { e.stopPropagation(); onDelete(s.roll); }}><IcoTrash s={16} /></button>
+              <div className="tgpa c-r" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
+              <div className="c-c"><GradeChip grade={s.grade} ok={ok} /></div>
+              <TotalCell total={s.total} maxMarks={maxMarks} color={col} />
+              <button className="srow-del" style={{ width: 32, height: 32 }} aria-label={`Remove ${s.name}`} onClick={e => { e.stopPropagation(); onDelete(s.roll); }}><IcoTrash s={15} /></button>
             </div>
           );
         })}
@@ -750,26 +794,25 @@ const StudentList = ({ students, onOpen, onDelete, maxMarks }) => {
 
 const MEDAL_HEX = ["#f59e0b", "#94a3b8", "#cd7c2f"];
 const MeritList = ({ students, ranks, maxMarks }) => (
-  <div className="srow-scroll">
+  <div className="tbl srow-scroll" style={{ "--cols": "30px minmax(0,1fr) 46px 40px 58px" }}>
+    <div className="thead">
+      <div>#</div><div>Student</div><div className="c-r">GPA</div><div className="c-c">Grade</div><div className="c-r">Total</div>
+    </div>
     {students.map((s, idx) => {
       const rank = ranks[s.roll];
       const ok = s.status === "PASS";
       const top = !!rank && rank <= 3 && ok;
-      const pc = pctOf(s.total, maxMarks);
-      const tot = typeof s.total === "number" ? Math.round(s.total) : s.total;
       const col = top ? MEDAL_HEX[rank - 1] : (ok ? gradeColor(s.grade) : "var(--red)");
       return (
-        <div key={s.roll} className="srow" data-top={top ? "1" : "0"} style={{ "--rowc": col, "--i": Math.min(idx, 10), cursor: "default" }}>
-          <div className="rank-slot">{top ? <Medal3D rank={rank} size={26} /> : <span className="rank-num">#{rank}</span>}</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        <div key={s.roll} className="trow" data-top={top ? "1" : "0"} data-fail={ok ? "0" : "1"} style={{ "--rowc": col, "--i": Math.min(idx, 10), cursor: "default" }}>
+          <div className="c-c">{top ? <Medal3D rank={rank} size={24} /> : <span className="rank-num">{rank}</span>}</div>
+          <div style={{ minWidth: 0 }}>
             <div className="srow-name">{s.name}</div>
-            <div className="srow-meta"><span>Roll {s.roll}</span><span>{tot}{maxMarks > 0 ? ` / ${maxMarks}` : ""}{pc !== null ? ` · ${Math.round(pc)}%` : ""}</span></div>
-            {pc !== null && <div className="srow-bar"><i style={{ width: `${pc}%` }} /></div>}
+            <div className="srow-meta"><span>Roll {s.roll}</span></div>
           </div>
-          <div className="srow-right" style={{ paddingRight: 8 }}>
-            <div className="srow-gpa" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
-            <div className="srow-pills">{ok ? <Pill color={gradeColor(s.grade)}>{s.grade}</Pill> : <Pill color="var(--red)">FAIL</Pill>}</div>
-          </div>
+          <div className="tgpa c-r" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
+          <div className="c-c"><GradeChip grade={s.grade} ok={ok} /></div>
+          <TotalCell total={s.total} maxMarks={maxMarks} color={col} />
         </div>
       );
     })}
