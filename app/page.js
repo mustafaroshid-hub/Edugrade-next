@@ -247,6 +247,12 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       .app-shell { max-width: 860px !important; width: auto !important; margin-left: max(232px, calc((100vw - 628px) / 2)) !important; margin-right: auto !important; padding: 0 40px 80px !important; }
       .fab { right: 32px; bottom: 32px; }
     }
+    @keyframes barGrow { from { width: 0; } }
+    [style*="transition: width"] { animation: barGrow .9s cubic-bezier(.2,.7,.2,1) backwards; }
+    .srow[data-top="1"] { background: linear-gradient(90deg, color-mix(in srgb, var(--rowc) 10%, transparent), transparent 65%); }
+    .srow-bar { height: 4px; border-radius: 3px; background: var(--border); margin-top: 9px; overflow: hidden; }
+    .srow-bar i { display: block; height: 100%; border-radius: 3px; background: var(--rowc, var(--sky)); transition: width .8s cubic-bezier(.2,.7,.2,1); animation: barGrow .9s cubic-bezier(.2,.7,.2,1) backwards; }
+    .srow-gpa, .count-chip, .rank-num { font-variant-numeric: tabular-nums; }
     @keyframes rowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
     @keyframes shineSweep { 0%,55% { left: -60%; } 100% { left: 135%; } }
     .project-card, .srow { animation: rowIn .45s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
@@ -528,12 +534,14 @@ const AnimatedNumber = ({ value }) => {
 const ProgressRing = ({ value, size = 46, stroke = 5 }) => {
   const r = (size - stroke) / 2, C = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value || 0));
   const c = v >= 80 ? "var(--green)" : v >= 50 ? "var(--yellow)" : "var(--red)";
+  const [shown, setShown] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setShown(v), 80); return () => clearTimeout(t); }, [v]);
   return (
     <div title="Pass rate" style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={`${(v / 100) * C} ${C}`} style={{ transition: "stroke-dasharray 0.8s ease" }} />
+          strokeDasharray={`${(shown / 100) * C} ${C}`} style={{ transition: "stroke-dasharray 1s cubic-bezier(.2,.7,.2,1)" }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.25, fontWeight: 800, fontFamily: "var(--font-mono)" }}>{Math.round(v)}%</div>
     </div>
@@ -684,8 +692,18 @@ const EmptyArt = ({ kind = "project" }) => (
   </svg>
 );
 
+const getMaxMarks = (project) => {
+  if (!project) return 0;
+  const n = project.subjectCount || (((project.students || [])[0] || {}).subjectResults || []).length;
+  return Array.from({ length: n }).reduce((acc, _, i) => {
+    const ss = (project.subjectSettings || [])[i] || { caFull: 30, examFull: 100, examPct: 70 };
+    return acc + Math.round((ss.caFull || 30) + ((ss.examPct || 70) / 100) * (ss.examFull || 100));
+  }, 0);
+};
+const pctOf = (total, max) => (max > 0 && typeof total === "number") ? Math.max(0, Math.min(100, (total / max) * 100)) : null;
+
 // ─── Student rows (phone-friendly replacement for the wide table) ─────────────
-const StudentList = ({ students, onOpen, onDelete }) => {
+const StudentList = ({ students, onOpen, onDelete, maxMarks }) => {
   const [flt, setFlt] = useState("all");
   const byRoll = (a, b) => String(a.roll).localeCompare(String(b.roll), undefined, { numeric: true });
   const np = students.filter(s => s.status === "PASS").length;
@@ -708,15 +726,18 @@ const StudentList = ({ students, onOpen, onDelete }) => {
           <div style={{ textAlign: "center", color: "var(--text2)", fontSize: 12.5, padding: "26px 0" }}>No students in this view</div>
         ) : list.map((s, idx) => {
           const ok = s.status === "PASS";
+          const pc = pctOf(s.total, maxMarks);
+          const tot = typeof s.total === "number" ? Math.round(s.total) : s.total;
           return (
             <div key={s.roll} className="srow" style={{ "--rowc": ok ? "var(--green)" : "var(--red)", "--i": Math.min(idx, 10) }} onClick={() => onOpen(s)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="srow-name">{s.name}</div>
-                <div className="srow-meta"><span>Roll {s.roll}</span><span>Total {typeof s.total === "number" ? Math.round(s.total) : s.total}</span></div>
+                <div className="srow-meta"><span>Roll {s.roll}</span><span>{tot}{maxMarks > 0 ? ` / ${maxMarks}` : ""}{pc !== null ? ` · ${Math.round(pc)}%` : ""}</span></div>
+                {pc !== null && <div className="srow-bar"><i style={{ width: `${pc}%` }} /></div>}
               </div>
               <div className="srow-right">
-                <div className="srow-gpa" style={{ color: gradeColor(s.grade) }}>{s.gpa}</div>
-                <div className="srow-pills"><Pill color={gradeColor(s.grade)}>{s.grade}</Pill><Pill color={ok ? "var(--green)" : "var(--red)"}>{ok ? "PASS" : "FAIL"}</Pill></div>
+                <div className="srow-gpa" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
+                <div className="srow-pills">{ok ? <Pill color={gradeColor(s.grade)}>{s.grade}</Pill> : <Pill color="var(--red)">FAIL</Pill>}</div>
               </div>
               <button className="srow-del" aria-label={`Remove ${s.name}`} onClick={e => { e.stopPropagation(); onDelete(s.roll); }}><IcoTrash s={16} /></button>
             </div>
@@ -726,6 +747,34 @@ const StudentList = ({ students, onOpen, onDelete }) => {
     </>
   );
 };
+
+const MEDAL_HEX = ["#f59e0b", "#94a3b8", "#cd7c2f"];
+const MeritList = ({ students, ranks, maxMarks }) => (
+  <div className="srow-scroll">
+    {students.map((s, idx) => {
+      const rank = ranks[s.roll];
+      const ok = s.status === "PASS";
+      const top = !!rank && rank <= 3 && ok;
+      const pc = pctOf(s.total, maxMarks);
+      const tot = typeof s.total === "number" ? Math.round(s.total) : s.total;
+      const col = top ? MEDAL_HEX[rank - 1] : (ok ? gradeColor(s.grade) : "var(--red)");
+      return (
+        <div key={s.roll} className="srow" data-top={top ? "1" : "0"} style={{ "--rowc": col, "--i": Math.min(idx, 10), cursor: "default" }}>
+          <div className="rank-slot">{top ? <Medal3D rank={rank} size={26} /> : <span className="rank-num">#{rank}</span>}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="srow-name">{s.name}</div>
+            <div className="srow-meta"><span>Roll {s.roll}</span><span>{tot}{maxMarks > 0 ? ` / ${maxMarks}` : ""}{pc !== null ? ` · ${Math.round(pc)}%` : ""}</span></div>
+            {pc !== null && <div className="srow-bar"><i style={{ width: `${pc}%` }} /></div>}
+          </div>
+          <div className="srow-right" style={{ paddingRight: 8 }}>
+            <div className="srow-gpa" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
+            <div className="srow-pills">{ok ? <Pill color={gradeColor(s.grade)}>{s.grade}</Pill> : <Pill color="var(--red)">FAIL</Pill>}</div>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
 
 // ─── Segmented control ───────────────────────────────────────────────────────
 const Segmented = ({ options, value, onChange }) => (
@@ -4324,7 +4373,7 @@ export default function Home() {
                           <div style={{fontSize:12,color:"var(--text2)"}}>Add your first student with the form above</div>
                         </div>
                       ):(
-                        <StudentList students={activeProject.students} onOpen={(s)=>{setViewStudent(s);setTimeout(()=>{try{document.getElementById("student-card")?.scrollIntoView({behavior:"smooth",block:"start"});}catch{}},90);}} onDelete={deleteStudent}/>
+                        <StudentList maxMarks={getMaxMarks(activeProject)} students={activeProject.students} onOpen={(s)=>{setViewStudent(s);setTimeout(()=>{try{document.getElementById("student-card")?.scrollIntoView({behavior:"smooth",block:"start"});}catch{}},90);}} onDelete={deleteStudent}/>
                       )}
                     </Card>
                   </>
@@ -4347,29 +4396,25 @@ export default function Home() {
                     <>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,overflowX:"auto"}}>
                         {projects.map((p,i)=>(
-                          <button key={p.id} onClick={()=>setActiveProjectIndex(i)} style={{whiteSpace:"nowrap",padding:"5px 12px",borderRadius:20,border:`1px solid ${i===activeProjectIndex?"var(--sky)":"var(--border)"}`,background:i===activeProjectIndex?"color-mix(in srgb,var(--sky) 15%,var(--surface))":"var(--surface)",color:i===activeProjectIndex?"var(--sky)":"var(--text2)",fontSize:11,fontWeight:600,cursor:"pointer"}}>{p.examName||p.id}</button>
+                          <button key={p.id} className="chip" data-on={i===activeProjectIndex?"1":"0"} onClick={()=>setActiveProjectIndex(i)}>{p.examName||p.id}</button>
                         ))}
                       </div>
                       <SectionHeader label="Analytics" title="Stats" subtitle={`${activeProject.examName} · ${total} students`}/>
-                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-                        <StatTile label="Total Students" value={total} color="var(--text)"/>
-                        <StatTile label="Pass Rate" value={`${rate}%`} color="var(--green)"/>
-                        <StatTile label="Avg GPA" value={avg} color="var(--sky)"/>
-                        <StatTile label="Failed" value={fail} color={fail===0?"var(--green)":"var(--red)"}/>
-                      </div>
-
-                      <Card style={{marginBottom:14,borderRadius:16}}>
-                        <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Pass / Fail</div>
-                        <div style={{display:"flex",gap:9,marginBottom:10}}>
-                          <StatTile label="Passed" value={pass} color="var(--green)"
-                            onClick={()=>setStudentModal({title:"Passed Students",students:activeProject.students.filter(s=>s.status==="PASS"),color:"var(--green)"})}
-                            style={{flex:1}}/>
-                          <StatTile label="Failed" value={fail} color={fail===0?"var(--green)":"var(--red)"}
-                            onClick={()=>setStudentModal({title:"Failed Students",students:activeProject.students.filter(s=>s.status==="FAIL"),color:"var(--red)"})}
-                            style={{flex:1}}/>
+                      <Card style={{marginBottom:14,borderRadius:20,padding:18}}>
+                        <div style={{display:"flex",alignItems:"center",gap:18}}>
+                          <ProgressRing value={Number(rate)} size={104} stroke={10}/>
+                          <div style={{flex:1,minWidth:0}}>
+                            <div style={{fontSize:10,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",color:"var(--text2)",marginBottom:6}}>Class result</div>
+                            <div style={{fontSize:28,fontWeight:800,fontFamily:"var(--font-mono)",lineHeight:1.05,color:"var(--text)"}}><AnimatedNumber value={pass}/><span style={{fontSize:15,color:"var(--text2)",fontWeight:600}}> / {total} passed</span></div>
+                            <div style={{display:"flex",gap:14,marginTop:9,fontSize:12,color:"var(--text2)"}}>
+                              <span>Avg GPA <b style={{color:"var(--sky)",fontFamily:"var(--font-mono)"}}>{avg}</b></span>
+                              <span>Pass rate <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{rate}%</b></span>
+                            </div>
+                          </div>
                         </div>
-                        <div style={{height:8,borderRadius:4,background:"var(--border)",overflow:"hidden"}}>
-                          <div style={{height:8,borderRadius:4,background:"var(--green)",width:`${rate}%`,transition:"width 0.8s ease"}}/>
+                        <div style={{display:"flex",gap:9,marginTop:16}}>
+                          <Btn variant="green" size="sm" disabled={pass===0} style={{flex:1}} onClick={()=>setStudentModal({title:"Passed Students",students:activeProject.students.filter(s=>s.status==="PASS"),color:"var(--green)"})}>✓ Passed · {pass}</Btn>
+                          <Btn variant="danger" size="sm" disabled={fail===0} style={{flex:1}} onClick={()=>setStudentModal({title:"Failed Students",students:activeProject.students.filter(s=>s.status==="FAIL"),color:"var(--red)"})}>✗ Failed · {fail}</Btn>
                         </div>
                       </Card>
 
@@ -4459,11 +4504,7 @@ export default function Home() {
             {/* ── MERIT ── */}
             {page==="settings"&&(
               <div style={{animation:"up 0.28s ease",paddingTop:24}}>
-                <div style={{fontSize:10,fontWeight:700,letterSpacing:"0.12em",color:"var(--sky)",marginBottom:6,display:"flex",alignItems:"center",gap:6}}>
-                  <span style={{display:"inline-block",width:18,height:2,background:"linear-gradient(90deg,var(--sky),transparent)",borderRadius:2}}/>
-                  ACCOUNT
-                </div>
-                <h1 style={{fontSize:26,fontWeight:800,letterSpacing:"-0.02em",marginBottom:20}}>Settings</h1>
+                <SectionHeader label="Account" title="Settings" subtitle="Appearance, data and installation"/>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",alignItems:"center",gap:14}}>
                     <div style={{width:52,height:52,borderRadius:16,background:"linear-gradient(135deg,var(--sky),var(--indigo))",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:22,color:"#fff",flexShrink:0}}>
@@ -4524,14 +4565,11 @@ export default function Home() {
                   <>
                     <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,overflowX:"auto"}}>
                         {projects.map((p,i)=>(
-                          <button key={p.id} onClick={()=>setActiveProjectIndex(i)} style={{whiteSpace:"nowrap",padding:"5px 12px",borderRadius:20,border:`1px solid ${i===activeProjectIndex?"var(--sky)":"var(--border)"}`,background:i===activeProjectIndex?"color-mix(in srgb,var(--sky) 15%,var(--surface))":"var(--surface)",color:i===activeProjectIndex?"var(--sky)":"var(--text2)",fontSize:11,fontWeight:600,cursor:"pointer"}}>{p.examName||p.id}</button>
+                          <button key={p.id} className="chip" data-on={i===activeProjectIndex?"1":"0"} onClick={()=>setActiveProjectIndex(i)}>{p.examName||p.id}</button>
                         ))}
                       </div>
                     <SectionHeader label="Rankings" title="Merit Table" subtitle={`${activeProject.examName} · sorted by ${meritSort==="merit"?"Merit":"Roll No."}`}/>
-                    <div style={{display:"flex",gap:8,marginBottom:16,marginTop:-6}}>
-                      <button onClick={()=>setMeritSort("roll")} style={{flex:1,padding:"8px 0",borderRadius:12,border:`1px solid ${meritSort==="roll"?"var(--sky)":"var(--border)"}`,background:meritSort==="roll"?"color-mix(in srgb,var(--sky) 15%,var(--surface))":"var(--surface2)",color:meritSort==="roll"?"var(--sky)":"var(--text2)",fontSize:12,fontWeight:700,cursor:"pointer"}}>Sort by Roll No.</button>
-                      <button onClick={()=>setMeritSort("merit")} style={{flex:1,padding:"8px 0",borderRadius:12,border:`1px solid ${meritSort==="merit"?"var(--sky)":"var(--border)"}`,background:meritSort==="merit"?"color-mix(in srgb,var(--sky) 15%,var(--surface))":"var(--surface2)",color:meritSort==="merit"?"var(--sky)":"var(--text2)",fontSize:12,fontWeight:700,cursor:"pointer"}}>Sort by Merit</button>
-                    </div>
+                    <div style={{marginBottom:16}}><Segmented value={meritSort} onChange={setMeritSort} options={[{value:"roll",label:"Sort by Roll No."},{value:"merit",label:"Sort by Merit"}]}/></div>
                     {getTieGroups(activeProject.students).length>0&&(
                       <button onClick={()=>setTieModalOpen(true)} style={{width:"100%",marginBottom:16,marginTop:-4,padding:"10px 0",display:"flex",alignItems:"center",justifyContent:"center",gap:7,borderRadius:12,border:"1px solid color-mix(in srgb,var(--amber) 35%,var(--border))",background:"color-mix(in srgb,var(--amber) 8%,var(--surface))",color:"var(--amber)",fontSize:12,fontWeight:700,cursor:"pointer"}}><IcoScale s={14}/> Set merit for tied students ({getTieGroups(activeProject.students).length})</button>
                     )}
@@ -4560,25 +4598,7 @@ export default function Home() {
                     )}
 
                     <Card style={{padding:0,marginBottom:14,borderRadius:20,overflow:"hidden"}}>
-                      <div className="srow-scroll">
-                        {meritTableList.map((s,idx)=>{
-                          const rank=meritRanks[s.roll];
-                          const ok=s.status==="PASS";
-                          return(
-                            <div key={s.roll} className="srow" style={{"--rowc":gradeColor(s.grade),"--i":Math.min(idx,10),cursor:"default"}}>
-                              <div className="rank-slot">{rank&&rank<=3?<Medal3D rank={rank} size={26}/>:<span className="rank-num">#{rank}</span>}</div>
-                              <div style={{flex:1,minWidth:0}}>
-                                <div className="srow-name">{s.name}</div>
-                                <div className="srow-meta"><span>Roll {s.roll}</span><span>Total {typeof s.total==="number"?Math.round(s.total):s.total}</span></div>
-                              </div>
-                              <div className="srow-right" style={{paddingRight:6}}>
-                                <div className="srow-gpa" style={{color:gradeColor(s.grade)}}>{s.gpa}</div>
-                                <div className="srow-pills"><Pill color={gradeColor(s.grade)}>{s.grade}</Pill>{!ok&&<Pill color="var(--red)">FAIL</Pill>}</div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      <MeritList students={meritTableList} ranks={meritRanks} maxMarks={getMaxMarks(activeProject)}/>
                     </Card>
                     <div style={{display:"flex",flexDirection:"column",gap:10}}>
                       <Btn onClick={()=>downloadMeritListPDF(activeProject,showToast,meritSort)} style={{width:"100%",padding:"14px"}} size="lg"><IcoDownload s={15}/> Download Merit List PDF</Btn>
