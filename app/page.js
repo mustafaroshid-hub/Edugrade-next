@@ -268,6 +268,42 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .ttot b { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .ttot .srow-bar { width: 100%; margin-top: 0; height: 3px; }
     .gchip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 4px; border-radius: 8px; font-size: 11px; font-weight: 800; color: var(--gc); background: color-mix(in srgb, var(--gc) 15%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 28%, transparent); }
+    @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    .page { padding-top: 8px; }
+    .page > * { animation: rise .55s cubic-bezier(.2,.7,.2,1) backwards; }
+    .page > *:nth-child(2) { animation-delay: 60ms; } .page > *:nth-child(3) { animation-delay: 120ms; }
+    .page > *:nth-child(4) { animation-delay: 180ms; } .page > *:nth-child(5) { animation-delay: 240ms; }
+    .page > *:nth-child(6) { animation-delay: 300ms; } .page > *:nth-child(7) { animation-delay: 360ms; }
+    .page > *:nth-child(n+8) { animation-delay: 420ms; }
+    .appbar { position: sticky; top: 0; z-index: 950; display: flex; align-items: center; gap: 10px; margin: 0 -16px 10px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+    .appbar-brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+    .appbar-avatar { width: 34px; height: 34px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--sky) 40%, var(--border)); background: linear-gradient(135deg, var(--sky2), var(--sky3)); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text2); }
+    .sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 20%, transparent); }
+    .sync[data-off="1"] i { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 22%, transparent); }
+    .hero { position: relative; overflow: hidden; border-radius: 24px; padding: 22px 20px 18px; margin-bottom: 24px; border: 1px solid color-mix(in srgb, var(--sky) 28%, var(--border)); background: linear-gradient(140deg, color-mix(in srgb, var(--sky) 20%, var(--surface)) 0%, color-mix(in srgb, var(--indigo) 12%, var(--surface)) 55%, var(--surface) 100%); box-shadow: var(--shadow-card); }
+    .hero::before { content: ""; position: absolute; right: -50px; top: -64px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--sky) 34%, transparent), transparent 70%); pointer-events: none; }
+    .hero-eyebrow { position: relative; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sky); }
+    .hero h1 { position: relative; font-size: 25px; font-weight: 800; letter-spacing: -.025em; margin: 6px 0 4px; line-height: 1.15; }
+    .hero p { position: relative; font-size: 13px; color: var(--text2); }
+    .hero-stats { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+    .hero-stat + .hero-stat { border-left: 1px solid color-mix(in srgb, var(--text) 10%, transparent); padding-left: 16px; }
+    .hero-stat b { display: block; font-family: var(--font-mono); font-size: 24px; font-weight: 800; line-height: 1.1; margin-bottom: 4px; }
+    .hero-stat span { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text2); }
+    .pcard { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow-card); }
+    .pcard-main { display: flex; align-items: center; gap: 14px; padding: 16px; cursor: pointer; }
+    .pcard-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: color-mix(in srgb, var(--sky) 13%, var(--surface2)); border: 1px solid color-mix(in srgb, var(--sky) 24%, var(--border)); }
+    .pcard-title { font-weight: 700; font-size: 15px; letter-spacing: -.01em; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .pcard-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .pcard-meta { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: 11.5px; color: var(--text2); margin-top: 7px; }
+    .pcard-meta span { white-space: nowrap; }
+    .pcard-meta span + span::before { content: "·"; margin-right: 9px; opacity: .6; }
+    .pcard-actions { display: flex; gap: 2px; padding: 6px 8px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--text) 2.2%, transparent); }
+    .pcard-actions button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border: none; background: none; border-radius: 10px; color: var(--text2); font-size: 11.5px; font-weight: 600; }
+    .pcard-actions button:hover { background: color-mix(in srgb, var(--sky) 9%, transparent); color: var(--text); }
+    .pcard-actions button.danger { margin-left: auto; color: var(--red); }
+    .pcard-actions button.danger:hover { background: color-mix(in srgb, var(--red) 11%, transparent); color: var(--red); }
+    @media (min-width: 1024px) { .appbar { margin: 0 -40px 10px; padding: 14px 40px; } }
     @keyframes barGrow { from { width: 0; } }
     [style*="transition: width"] { animation: barGrow .9s cubic-bezier(.2,.7,.2,1) backwards; }
     .srow[data-top="1"] { background: linear-gradient(90deg, color-mix(in srgb, var(--rowc) 10%, transparent), transparent 65%); }
@@ -3868,32 +3904,35 @@ export default function Home() {
 
         {fbReady&&authReady&&user&&!fbError&&!isAccountBlocked&&(
           <>
+            <header className="appbar">
+              <div className="appbar-brand"><EduGradeLogo size={30}/><span>EduGrade</span></div>
+              <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:12}}>
+                <span className="sync" data-off={online?"0":"1"}><i/>{online?"Synced":"Offline"}</span>
+                <button className="appbar-avatar" aria-label="Account and settings" onClick={()=>go("settings")}>{(userData?.name||user?.email||"?")[0].toUpperCase()}</button>
+              </div>
+            </header>
 
 
             {/* ── HOME ── */}
             {page==="home"&&(
-              <div style={{animation:"up 0.28s ease",paddingTop:24}}>
-                {/* Greeting */}
-                <div style={{marginBottom:24}}>
-                  <div style={{fontSize:10,fontWeight:700,letterSpacing:"0.12em",textTransform:"uppercase",color:"var(--sky)",marginBottom:6,display:"flex",alignItems:"center",gap:6}}>
-                    <span style={{display:"inline-block",width:18,height:2,background:"linear-gradient(90deg,var(--sky),transparent)",borderRadius:2}}/>
-                    Dashboard
-                  </div>
-                  <h1 style={{fontSize:26,fontWeight:800,letterSpacing:"-0.02em",marginBottom:3}}>
-                    {greetNow()}, {userData?.name||user.displayName||user.email.split("@")[0]} 👋
-                  </h1>
-                  <p style={{color:"var(--text2)",fontSize:13}}>{todayLabel()}</p>
-                </div>
-
-                {projects.length>0&&(()=>{
+              <div className="page">
+                {/* Overview hero */}
+                {(()=>{
                   const totalStudents=projects.reduce((a,p)=>a+(p.students?.length||0),0);
                   const passed=projects.reduce((a,p)=>a+(p.students||[]).filter(s=>s.status==="PASS").length,0);
                   const rate=totalStudents?((passed/totalStudents)*100).toFixed(0):"0";
                   return(
-                    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:20}}>
-                      <StatTile label="Projects" value={projects.length} color="var(--sky)"/>
-                      <StatTile label="Students" value={totalStudents} color="var(--indigo)"/>
-                      <StatTile label="Pass Rate" value={`${rate}%`} color="var(--green)"/>
+                    <div className="hero">
+                      <div className="hero-eyebrow">{todayLabel()}</div>
+                      <h1>{greetNow()}, {userData?.name||user.displayName||user.email.split("@")[0]}</h1>
+                      <p>{projects.length>0?"Here is how your classes are doing.":"Create your first project to start grading."}</p>
+                      {projects.length>0&&(
+                        <div className="hero-stats">
+                          <div className="hero-stat"><b style={{color:"var(--text)"}}><AnimatedNumber value={projects.length}/></b><span>Projects</span></div>
+                          <div className="hero-stat"><b style={{color:"var(--text)"}}><AnimatedNumber value={totalStudents}/></b><span>Students</span></div>
+                          <div className="hero-stat"><b style={{color:"var(--green)"}}><AnimatedNumber value={`${rate}%`}/></b><span>Pass rate</span></div>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -3936,38 +3975,25 @@ export default function Home() {
                 ):visibleProjects.map(({p,i})=>{
                   const pass=p.students.filter(s=>s.status==="PASS").length;
                   const passRate=p.students.length?((pass/p.students.length)*100).toFixed(0):0;
+                  const sub=p.institution?`${p.institution}${p.className?" · "+p.className:""}`:(p.className||"");
                   return(
-                    <div key={p.id} className="project-card" style={{"--i":Math.min(i,8),background:"var(--surface)",border:"1px solid var(--border)",borderLeft:`3px solid ${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]}`,borderRadius:16,marginBottom:9,overflow:"hidden"}}>
-                      <div style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px"}}>
-                        <div style={{width:46,height:46,borderRadius:14,flexShrink:0,background:`color-mix(in srgb,${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]} 12%,var(--surface2))`,border:`1px solid color-mix(in srgb,${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]} 20%,var(--border))`,display:"flex",alignItems:"center",justifyContent:"center"}}>
-                          <IcoDoc s={22} c={["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]}/>
+                    <div key={p.id} className="project-card pcard" style={{"--i":Math.min(i,8)}}>
+                      <div className="pcard-main" onClick={()=>{setActiveProjectIndex(i);setSubjectEntries(freshEntries(p));setViewStudent(null);go("app");}}>
+                        <div className="pcard-icon"><IcoDoc s={20} c="var(--sky)"/></div>
+                        <div style={{flex:1,minWidth:0}}>
+                          <div className="pcard-title">{p.examName}{p.shared&&<Pill color="var(--indigo)">Shared · {p.ownerName}</Pill>}{!p.shared&&(p.collaborators||[]).length>0&&<Pill color="var(--sky)"><IcoUsers s={11}/> {(p.collaborators||[]).length}</Pill>}</div>
+                          {sub&&<div className="pcard-sub">{sub}</div>}
+                          <div className="pcard-meta"><span>{p.students.length} students</span><span>{p.subjectCount} subjects</span>{p.students.length>0&&<span>{passRate}% pass</span>}</div>
                         </div>
-                        <div onClick={()=>{setActiveProjectIndex(i);setSubjectEntries(freshEntries(p));setViewStudent(null);go("app");}} style={{flex:1,cursor:"pointer"}}>
-                          <div style={{fontWeight:700,fontSize:14.5,marginBottom:2,letterSpacing:"-0.01em",display:"flex",alignItems:"center",gap:7,flexWrap:"wrap"}}>{p.examName}{p.shared&&<Pill color="var(--indigo)">Shared · {p.ownerName}</Pill>}{!p.shared&&(p.collaborators||[]).length>0&&<Pill color="var(--sky)"><IcoUsers s={11}/> {(p.collaborators||[]).length}</Pill>}</div>
-                          <div style={{color:"var(--text2)",fontSize:12}}>
-                            {p.institution&&<span>{p.institution}{p.className?" · "+p.className:""} · </span>}
-                            {p.students.length} students · {p.subjectCount} subjects
-                            {p.students.length>0&&<span style={{marginLeft:8,color:"var(--green)",fontWeight:600}}>{passRate}% pass</span>}
-                          </div>
-                          {p.students.length>0&&(
-                            <div style={{height:3,borderRadius:2,background:"var(--border)",marginTop:7,overflow:"hidden"}}>
-                              <div style={{height:3,borderRadius:2,background:"var(--green)",width:`${passRate}%`,transition:"width 0.8s ease"}}/>
-                            </div>
-                          )}
+                        {p.students.length>0&&<ProgressRing value={Number(passRate)} size={50} stroke={5}/>}
+                      </div>
+                      {!p.shared&&(
+                        <div className="pcard-actions">
+                          <button onClick={e=>{e.stopPropagation();setRenamingProject(p.id);setRenameValue(p.examName);}}><IcoPencil s={14}/> Rename</button>
+                          <button onClick={e=>{e.stopPropagation();setShareModal(p);}}><IcoUsers s={14}/> Share</button>
+                          <button className="danger" onClick={e=>{e.stopPropagation();deleteProject(p.id);}}><IcoTrash s={14}/> Delete</button>
                         </div>
-                        {p.students.length>0&&<ProgressRing value={Number(passRate)}/>}
-                      </div>
-                      <div style={{display:p.shared?"none":"flex",borderTop:"1px solid var(--border)"}}>
-                        {[
-                          {icon:<IcoPencil s={14}/>,label:"Rename",action:()=>{setRenamingProject(p.id);setRenameValue(p.examName);}},
-                          {icon:<IcoUsers s={14}/>,label:"Share",action:()=>setShareModal(p)},
-                          {icon:<IcoTrash s={14}/>,label:"Delete",action:()=>deleteProject(p.id),danger:true},
-                        ].map(({icon,label,action,danger})=>(
-                          <button key={label} onClick={e=>{e.stopPropagation();action();}} style={{flex:1,padding:"8px 2px",border:"none",background:"transparent",color:danger?"var(--red)":"var(--text2)",fontSize:10.5,fontWeight:600,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:2,borderRight:label!=="Delete"?"1px solid var(--border)":undefined}}>
-                            <span style={{display:"flex"}}>{icon}</span><span>{label}</span>
-                          </button>
-                        ))}
-                      </div>
+                      )}
                     </div>
                   );
                 })}
@@ -3991,7 +4017,7 @@ export default function Home() {
 
             {/* ── SETUP ── */}
             {page==="setup"&&(
-              <div style={{animation:"up 0.28s ease",paddingTop:24}}>
+              <div className="page">
                 <SectionHeader label="New Project" title="New Exam" subtitle="Fill in your project details"/>
 
                 <div style={{fontSize:10,fontWeight:700,color:"var(--sky)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8,marginTop:4}}>① Basic Info</div>
@@ -4128,7 +4154,7 @@ export default function Home() {
             )}
 
             {page==="app"&&(
-              <div style={{animation:"up 0.28s ease",paddingTop:24}}>
+              <div className="page">
                 {!activeProject?(
                   <div style={{textAlign:"center",padding:"60px 0"}}>
                     <div style={{fontSize:40,marginBottom:12}}>📋</div>
@@ -4171,7 +4197,7 @@ export default function Home() {
                     )}
 
                     {/* Add Student Card */}
-                    <Card style={{marginBottom:14,borderRadius:18}}>
+                    <Card style={{marginBottom:14,borderRadius:20}}>
                       {(()=>{
                         const rolls=new Set(activeProject.students.map(s=>String(s.roll)));
                         let nextRoll=1; while(rolls.has(String(nextRoll))) nextRoll++;
@@ -4296,7 +4322,7 @@ export default function Home() {
                     </Card>
 
                     {/* Search */}
-                    <Card style={{marginBottom:12,borderRadius:18}}>
+                    <Card style={{marginBottom:12,borderRadius:20}}>
                       <div style={{fontWeight:700,fontSize:14,marginBottom:11,letterSpacing:"-0.01em"}}>Search Student</div>
                       <div style={{display:"flex",gap:9}}>
                         <input placeholder="Enter Roll No." value={searchRoll} onChange={e=>setSearchRoll(e.target.value)} onKeyDown={e=>e.key==="Enter"&&searchStudent()}/>
@@ -4426,7 +4452,7 @@ export default function Home() {
 
             {/* ── STATS ── */}
             {page==="summary"&&(
-              <div style={{animation:"up 0.28s ease",paddingTop:24}}>
+              <div className="page">
                 {!activeProject?(
                   <div style={{textAlign:"center",padding:"60px 0"}}><div style={{color:"var(--text2)",marginBottom:16}}>Select a project from Home</div><Btn onClick={()=>go("home")}>← Go Home</Btn></div>
                 ):(()=>{
@@ -4463,7 +4489,7 @@ export default function Home() {
 
                       <GradeOverviewCard dist={gradeDistrib} total={total}/>
 
-                      <Card style={{marginBottom:14,borderRadius:16}}>
+                      <Card style={{marginBottom:14,borderRadius:20}}>
                         <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Grade Details</div>
                         {["A+","A","A-","B","C","D","F"].map(g=>{
                           const count=gradeDistrib[g]||0;
@@ -4494,14 +4520,14 @@ export default function Home() {
                       </Card>
 
                       {subStats.length>0&&(
-                        <Card style={{marginBottom:14,borderRadius:16}}>
+                        <Card style={{marginBottom:14,borderRadius:20}}>
                           <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Subject Averages</div>
                           <SubjectBarChart items={subStats}/>
                         </Card>
                       )}
 
                       {subStats.length>0&&(
-                        <Card style={{marginBottom:14,borderRadius:16}}>
+                        <Card style={{marginBottom:14,borderRadius:20}}>
                           <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Subject Performance</div>
                           {subStats.map((sub,i)=>(
                             <div key={i} style={{padding:"10px 12px",borderRadius:11,marginBottom:8,background:"var(--surface2)",border:"1px solid var(--border)"}}>
@@ -4546,7 +4572,7 @@ export default function Home() {
 
             {/* ── MERIT ── */}
             {page==="settings"&&(
-              <div style={{animation:"up 0.28s ease",paddingTop:24}}>
+              <div className="page">
                 <SectionHeader label="Account" title="Settings" subtitle="Appearance, data and installation"/>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",alignItems:"center",gap:14}}>
@@ -4601,7 +4627,7 @@ export default function Home() {
             )}
 
             {page==="merit"&&(
-              <div style={{animation:"up 0.28s ease",paddingTop:24}}>
+              <div className="page">
                 {!activeProject||!sortedByRoll.length?(
                   <div style={{textAlign:"center",padding:"60px 0"}}><Card><div style={{color:"var(--text2)",textAlign:"center",fontSize:13,padding:"20px 0"}}>No students to display.</div></Card></div>
                 ):(
@@ -4628,7 +4654,7 @@ export default function Home() {
                             const isFirst=idx===0;
                             return(
                               <div key={s.roll} className={isFirst?"shine":undefined} style={{flex:1,background:`linear-gradient(180deg,color-mix(in srgb,${mc} ${isFirst?22:13}%,var(--surface)),var(--surface) 72%)`,border:`1px solid color-mix(in srgb,${mc} 28%,var(--border))`,borderRadius:16,padding:isFirst?"20px 10px 16px":"14px 10px 14px",textAlign:"center",transform:isFirst?"translateY(-6px)":"none",boxShadow:isFirst?`0 1px 0 rgba(255,255,255,0.12) inset, 0 18px 34px -12px color-mix(in srgb,${mc} 45%,transparent)`:`0 1px 0 rgba(255,255,255,0.07) inset, 0 12px 22px -16px color-mix(in srgb,${mc} 40%,transparent)`}}>
-                                                                <div style={{display:"flex",justifyContent:"center",marginBottom:8,animation:isFirst?"floatUp 3.2s ease-in-out infinite":"none"}}><Medal3D rank={idx+1} size={isFirst?46:38}/></div>
+                                                                <div style={{display:"flex",justifyContent:"center",marginBottom:8,animation:"none"}}><Medal3D rank={idx+1} size={isFirst?46:38}/></div>
                                 <div style={{fontWeight:800,fontSize:12.5,marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",letterSpacing:"-0.01em"}}>{s.name}</div>
                                 <div style={{color:"var(--text2)",fontSize:10,marginBottom:8}}>Roll: {s.roll}</div>
                                 <div style={{display:"inline-block",padding:"3px 10px",borderRadius:10,background:`color-mix(in srgb,${mc} 18%,transparent)`,color:mc,fontSize:12,fontWeight:800,fontFamily:"var(--font-mono)"}}>GPA {s.gpa}</div>
