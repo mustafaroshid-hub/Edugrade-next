@@ -244,6 +244,25 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       .app-shell { max-width: 860px !important; width: auto !important; margin-left: max(232px, calc((100vw - 628px) / 2)) !important; margin-right: auto !important; padding: 0 40px 80px !important; }
       .fab { right: 32px; bottom: 32px; }
     }
+    .srow { position: relative; display: flex; align-items: center; gap: 12px; padding: 13px 10px 13px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+    .srow:last-child { border-bottom: none; }
+    .srow:hover { background: color-mix(in srgb, var(--sky) 4%, transparent); }
+    .srow:active { background: color-mix(in srgb, var(--sky) 9%, transparent); }
+    .srow::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rowc, var(--sky)); box-shadow: 0 0 10px color-mix(in srgb, var(--rowc, var(--sky)) 55%, transparent); }
+    .srow-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .srow-meta { display: flex; flex-wrap: wrap; gap: 0 7px; font-size: 11.5px; color: var(--text2); margin-top: 3px; }
+    .srow-meta span + span::before { content: "·"; margin-right: 7px; opacity: .55; }
+    .srow-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .srow-gpa { font-family: var(--font-mono); font-weight: 800; font-size: 17px; line-height: 1; }
+    .srow-pills { display: flex; gap: 5px; }
+    .srow-del { width: 36px; height: 36px; border-radius: 11px; border: none; background: transparent; color: var(--text3); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .srow-del:hover { background: color-mix(in srgb, var(--red) 13%, transparent); color: var(--red); }
+    .srow-scroll { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+    .rank-slot { width: 34px; display: flex; justify-content: center; flex-shrink: 0; }
+    .rank-num { font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; color: var(--text2); }
+    .chip { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .chip[data-on="1"] { background: color-mix(in srgb, var(--cc, var(--sky)) 14%, transparent); border-color: color-mix(in srgb, var(--cc, var(--sky)) 42%, transparent); color: var(--cc, var(--sky)); }
+    .count-chip { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--sky) 15%, transparent); color: var(--sky); font-size: 11.5px; font-weight: 800; font-family: var(--font-mono); }
     @keyframes dockPop { 0%{transform:scale(.7) translateY(2px)} 60%{transform:scale(1.18) translateY(-2px)} 100%{transform:scale(1) translateY(-1px)} }
     @keyframes blobA { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(50px,36px) scale(1.18)} }
     @keyframes blobB { 0%,100%{transform:translate(0,0) scale(1.1)} 50%{transform:translate(-44px,-30px) scale(.92)} }
@@ -651,6 +670,49 @@ const EmptyArt = ({ kind = "project" }) => (
     <circle cx="20" cy="70" r="3" style={{ fill: "var(--sky)", opacity: 0.4 }} />
   </svg>
 );
+
+// ─── Student rows (phone-friendly replacement for the wide table) ─────────────
+const StudentList = ({ students, onOpen, onDelete }) => {
+  const [flt, setFlt] = useState("all");
+  const byRoll = (a, b) => String(a.roll).localeCompare(String(b.roll), undefined, { numeric: true });
+  const np = students.filter(s => s.status === "PASS").length;
+  const nf = students.length - np;
+  const list = [...students].sort(byRoll).filter(s => flt === "all" || (flt === "pass" ? s.status === "PASS" : s.status !== "PASS"));
+  const chips = [
+    { id: "all", label: `All ${students.length}`, c: "var(--sky)" },
+    { id: "pass", label: `Passed ${np}`, c: "var(--green)" },
+    { id: "fail", label: `Failed ${nf}`, c: "var(--red)" },
+  ];
+  return (
+    <>
+      <div style={{ display: "flex", gap: 7, padding: "10px 14px", borderBottom: "1px solid var(--border)", overflowX: "auto" }}>
+        {chips.map(c => (
+          <button key={c.id} className="chip" data-on={flt === c.id ? "1" : "0"} style={{ "--cc": c.c }} onClick={() => setFlt(c.id)}>{c.label}</button>
+        ))}
+      </div>
+      <div className="srow-scroll">
+        {list.length === 0 ? (
+          <div style={{ textAlign: "center", color: "var(--text2)", fontSize: 12.5, padding: "26px 0" }}>No students in this view</div>
+        ) : list.map(s => {
+          const ok = s.status === "PASS";
+          return (
+            <div key={s.roll} className="srow" style={{ "--rowc": ok ? "var(--green)" : "var(--red)" }} onClick={() => onOpen(s)}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="srow-name">{s.name}</div>
+                <div className="srow-meta"><span>Roll {s.roll}</span><span>Total {typeof s.total === "number" ? Math.round(s.total) : s.total}</span></div>
+              </div>
+              <div className="srow-right">
+                <div className="srow-gpa" style={{ color: gradeColor(s.grade) }}>{s.gpa}</div>
+                <div className="srow-pills"><Pill color={gradeColor(s.grade)}>{s.grade}</Pill><Pill color={ok ? "var(--green)" : "var(--red)"}>{ok ? "PASS" : "FAIL"}</Pill></div>
+              </div>
+              <button className="srow-del" aria-label={`Remove ${s.name}`} onClick={e => { e.stopPropagation(); onDelete(s.roll); }}><IcoTrash s={16} /></button>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+};
 
 // ─── Segmented control ───────────────────────────────────────────────────────
 const Segmented = ({ options, value, onChange }) => (
@@ -4232,38 +4294,20 @@ export default function Home() {
                       );
                     })()}
 
-                    {/* All Students Table */}
-                    <Card style={{padding:0,borderRadius:18,overflow:"hidden"}}>
-                      <div style={{padding:"14px 16px",borderBottom:"1px solid var(--border)",fontWeight:700,fontSize:14,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
-                        <span>All Students ({activeProject.students.length})</span>
-                        {activeProject.students.length>0&&<Btn variant="sky" size="sm" onClick={()=>downloadAllMarksheetsZip(activeProject,showToast)}><IcoZip s={14}/> All Marksheets (ZIP)</Btn>}
+                    {/* All Students */}
+                    <Card style={{padding:0,borderRadius:20,overflow:"hidden"}}>
+                      <div style={{padding:"14px 16px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
+                        <div style={{display:"flex",alignItems:"center",gap:8,fontWeight:800,fontSize:15,letterSpacing:"-0.02em",whiteSpace:"nowrap"}}>All Students<span className="count-chip">{activeProject.students.length}</span></div>
+                        {activeProject.students.length>0&&<Btn variant="sky" size="sm" style={{whiteSpace:"nowrap"}} onClick={()=>downloadAllMarksheetsZip(activeProject,showToast)}><IcoZip s={14}/> Marksheets ZIP</Btn>}
                       </div>
                       {activeProject.students.length===0?(
                         <div style={{textAlign:"center",padding:"40px 24px"}}>
                           <div style={{display:"flex",justifyContent:"center"}}><EmptyArt kind="students"/></div>
                           <div style={{fontWeight:600,fontSize:13,marginBottom:4}}>No students yet</div>
-                          <div style={{fontSize:12,color:"var(--text2)"}}>Go to Entry tab to add students</div>
+                          <div style={{fontSize:12,color:"var(--text2)"}}>Add your first student with the form above</div>
                         </div>
                       ):(
-                        <div className="table-scroll sticky1"><table>
-                          <thead><tr>
-                            <th style={{paddingLeft:16}}>Name</th>
-                            <th>Roll</th><th>GPA</th><th>Grade</th><th>Total</th><th>Status</th><th></th>
-                          </tr></thead>
-                          <tbody>
-                            {[...activeProject.students].sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true})).map(s=>(
-                              <tr key={s.roll} style={{cursor:"pointer"}} onClick={()=>setViewStudent(s)}>
-                                <td style={{fontWeight:600,paddingLeft:16,boxShadow:`inset 3px 0 0 ${s.status==="PASS"?"var(--green)":"var(--red)"}`}}>{s.name}</td>
-                                <td style={{fontFamily:"var(--font-mono)",color:"var(--text2)",fontSize:12}}>{s.roll}</td>
-                                <td style={{fontWeight:700,color:gradeColor(s.grade),fontFamily:"var(--font-mono)"}}>{s.gpa}</td>
-                                <td><Pill color={gradeColor(s.grade)}>{s.grade}</Pill></td>
-                                <td style={{fontFamily:"var(--font-mono)",fontSize:12.5}}>{typeof s.total==="number"?Math.round(s.total):s.total}</td>
-                                <td><Pill color={s.status==="PASS"?"var(--green)":"var(--red)"}>{s.status}</Pill></td>
-                                <td><button onClick={e=>{e.stopPropagation();deleteStudent(s.roll);}} style={{border:"none",background:"none",color:"var(--red)",cursor:"pointer",fontSize:16}}>✕</button></td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table></div>
+                        <StudentList students={activeProject.students} onOpen={setViewStudent} onDelete={deleteStudent}/>
                       )}
                     </Card>
                   </>
@@ -4498,28 +4542,26 @@ export default function Home() {
                       </div>
                     )}
 
-                    <Card style={{overflowX:"auto",padding:0,marginBottom:14,borderRadius:18}}>
-                      <div className="table-scroll sticky1"><table>
-                        <thead><tr>
-                          <th style={{paddingLeft:16}}>Name</th><th>Roll</th><th>Merit</th><th>GPA</th><th>Grade</th><th>Total</th>
-                        </tr></thead>
-                        <tbody>
-                          {meritTableList.map((s,i)=>{
-                            const rank=meritRanks[s.roll];
-                            const rankColor=rank===1?"#f59e0b":rank===2?"#94a3b8":rank===3?"#cd7c2f":null;
-                            return(
-                              <tr key={s.roll}>
-                                <td style={{fontWeight:600,fontSize:13,paddingLeft:16}}>{s.name}</td>
-                                <td style={{fontFamily:"var(--font-mono)",color:"var(--text2)",fontSize:12}}>{s.roll}</td>
-                                <td>{rankColor?(<Medal3D rank={rank} size={24}/>):(<span style={{color:"var(--text2)",fontSize:12,fontFamily:"var(--font-mono)"}}>#{rank}</span>)}</td>
-                                <td style={{fontWeight:700,color:gradeColor(s.grade),fontFamily:"var(--font-mono)"}}>{s.gpa}</td>
-                                <td><Pill color={gradeColor(s.grade)}>{s.grade}</Pill></td>
-                                <td style={{fontFamily:"var(--font-mono)",fontSize:12.5}}>{typeof s.total==="number"?Math.round(s.total):s.total}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table></div>
+                    <Card style={{padding:0,marginBottom:14,borderRadius:20,overflow:"hidden"}}>
+                      <div className="srow-scroll">
+                        {meritTableList.map(s=>{
+                          const rank=meritRanks[s.roll];
+                          const ok=s.status==="PASS";
+                          return(
+                            <div key={s.roll} className="srow" style={{"--rowc":gradeColor(s.grade),cursor:"default"}}>
+                              <div className="rank-slot">{rank&&rank<=3?<Medal3D rank={rank} size={26}/>:<span className="rank-num">#{rank}</span>}</div>
+                              <div style={{flex:1,minWidth:0}}>
+                                <div className="srow-name">{s.name}</div>
+                                <div className="srow-meta"><span>Roll {s.roll}</span><span>Total {typeof s.total==="number"?Math.round(s.total):s.total}</span></div>
+                              </div>
+                              <div className="srow-right" style={{paddingRight:6}}>
+                                <div className="srow-gpa" style={{color:gradeColor(s.grade)}}>{s.gpa}</div>
+                                <div className="srow-pills"><Pill color={gradeColor(s.grade)}>{s.grade}</Pill>{!ok&&<Pill color="var(--red)">FAIL</Pill>}</div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </Card>
                     <div style={{display:"flex",flexDirection:"column",gap:10}}>
                       <Btn onClick={()=>downloadMeritListPDF(activeProject,showToast,meritSort)} style={{width:"100%",padding:"14px"}} size="lg"><IcoDownload s={15}/> Download Merit List PDF</Btn>
