@@ -112,7 +112,7 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       --yellow:   #f59e0b;
       --amber:    #f97316;
       --glow:     color-mix(in srgb, ${A.s} ${dark ? 15 : 10}%, transparent);
-      --shadow-card: ${dark ? "0 1px 0 rgba(255,255,255,0.03) inset, 0 14px 30px -22px rgba(0,0,0,0.7)" : "0 1px 2px rgba(16,24,40,0.05), 0 10px 24px -18px rgba(16,24,40,0.18)"};
+      --shadow-card: ${dark ? "0 1px 0 rgba(255,255,255,0.07) inset, 0 1px 2px rgba(0,0,0,0.45), 0 20px 36px -22px rgba(0,0,0,0.85)" : "0 1px 0 rgba(255,255,255,0.9) inset, 0 1px 2px rgba(16,24,40,0.06), 0 16px 32px -20px rgba(16,24,40,0.25)"};
       --font-sans: 'Sora', sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
@@ -244,6 +244,26 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       .app-shell { max-width: 860px !important; width: auto !important; margin-left: max(232px, calc((100vw - 628px) / 2)) !important; margin-right: auto !important; padding: 0 40px 80px !important; }
       .fab { right: 32px; bottom: 32px; }
     }
+    @keyframes dockPop { 0%{transform:scale(.7) translateY(2px)} 60%{transform:scale(1.18) translateY(-2px)} 100%{transform:scale(1) translateY(-1px)} }
+    @keyframes blobA { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(50px,36px) scale(1.18)} }
+    @keyframes blobB { 0%,100%{transform:translate(0,0) scale(1.1)} 50%{transform:translate(-44px,-30px) scale(.92)} }
+    .dock-btn[data-active="1"] > span:first-child { animation: dockPop .42s cubic-bezier(.34,1.56,.64,1) both; }
+    .project-card:active { transform: scale(.985); }
+    .auth-blob { position: fixed; border-radius: 50%; filter: blur(70px); pointer-events: none; z-index: 0; opacity: ${dark ? 0.38 : 0.3}; }
+    @media (max-width: 1023px) {
+      nav.dock {
+        left: 12px !important; right: 12px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+        padding: 6px !important; border-radius: 26px !important;
+        border: 1px solid color-mix(in srgb, var(--text) 10%, transparent) !important;
+        background: color-mix(in srgb, var(--surface) 66%, transparent) !important;
+        backdrop-filter: blur(22px) saturate(1.7) !important; -webkit-backdrop-filter: blur(22px) saturate(1.7) !important;
+        box-shadow: 0 1px 0 rgba(255,255,255,0.09) inset, 0 20px 40px -14px rgba(0,0,0,0.6) !important;
+      }
+      nav.dock > button { border-radius: 20px !important; }
+      .dock-btn[data-active="1"] { background: color-mix(in srgb, var(--sky) 15%, transparent) !important; }
+      .dock-btn[data-active="1"]::before { top: -6px; }
+      .fab { bottom: calc(98px + env(safe-area-inset-bottom)); }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
@@ -316,7 +336,7 @@ const Btn = ({ children, onClick, variant = "primary", style = {}, disabled, loa
     primary: {
       background: "linear-gradient(135deg, var(--sky2) 0%, var(--sky3) 100%)",
       color: "#fff",
-      boxShadow: "0 1px 2px rgba(0,0,0,0.3), 0 8px 18px -8px color-mix(in srgb, var(--sky) 60%, transparent)",
+      boxShadow: "0 1px 0 rgba(255,255,255,0.28) inset, 0 1px 2px rgba(0,0,0,0.3), 0 10px 20px -8px color-mix(in srgb, var(--sky) 60%, transparent)",
     },
     secondary: {
       background: "var(--surface2)", color: "var(--text)",
@@ -374,7 +394,8 @@ const Toast = ({ msg }) => (
 
 const StatTile = ({ label, value, color, style = {}, onClick, actionLabel }) => (
   <div style={{
-    background: "var(--surface2)", border: "1px solid var(--border)",
+    background: `linear-gradient(140deg, color-mix(in srgb, ${color || "var(--sky)"} 11%, var(--surface2)), var(--surface2) 62%)`,
+    border: "1px solid var(--border)", boxShadow: "0 1px 0 rgba(255,255,255,0.05) inset, 0 12px 24px -18px rgba(0,0,0,0.6)",
     borderRadius: 14, padding: "14px 16px", flex: 1, ...style
   }}>
     <div style={{
@@ -385,7 +406,7 @@ const StatTile = ({ label, value, color, style = {}, onClick, actionLabel }) => 
       <div style={{
         fontSize: 26, fontWeight: 800, color: color || "var(--sky)",
         fontFamily: "var(--font-mono)",
-        lineHeight: 1,
+        lineHeight: 1, textShadow: `0 0 24px color-mix(in srgb, ${color || "var(--sky)"} 45%, transparent)`,
       }}><AnimatedNumber value={value} /></div>
       {onClick && (
         <button onClick={onClick} style={{
@@ -580,25 +601,54 @@ const LiveResultBar = ({ status, gpa, total, passed, count, name, roll }) => {
 };
 
 // ─── Empty-state illustration ────────────────────────────────────────────────
+// ─── 3D-style medal (SVG, no images) ─────────────────────────────────────────
+const MEDAL_TONES = { 1: ["#fef3c7", "#f59e0b", "#b45309"], 2: ["#f8fafc", "#94a3b8", "#475569"], 3: ["#fed7aa", "#cd7c2f", "#7c3a0e"] };
+const Medal3D = ({ rank, size = 36 }) => {
+  const [c1, c2, c3] = MEDAL_TONES[rank] || MEDAL_TONES[3];
+  const id = "m3d" + rank;
+  return (
+    <svg width={size} height={Math.round(size * 1.15)} viewBox="0 0 40 46" role="img" aria-label={"Rank " + rank} style={{ display: "block", filter: "drop-shadow(0 4px 5px rgba(0,0,0,0.38))" }}>
+      <defs>
+        <radialGradient id={id + "f"} cx="35%" cy="28%" r="85%"><stop offset="0" stopColor={c1} /><stop offset="0.5" stopColor={c2} /><stop offset="1" stopColor={c3} /></radialGradient>
+        <linearGradient id={id + "e"} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c3} /></linearGradient>
+      </defs>
+      <path d="M9 0h10l5 18h-9z" fill="#3b82f6" />
+      <path d="M31 0H21l-5 18h9z" fill="#1d4ed8" />
+      <circle cx="20" cy="29" r="15.5" fill={`url(#${id}e)`} />
+      <circle cx="20" cy="29" r="13.4" fill={`url(#${id}f)`} />
+      <circle cx="20" cy="29" r="10.6" fill="none" stroke={c1} strokeOpacity="0.55" strokeWidth="1" />
+      <ellipse cx="14.5" cy="21.5" rx="6" ry="3.2" fill="#fff" opacity="0.38" transform="rotate(-28 14.5 21.5)" />
+      <text x="20" y="34.4" textAnchor="middle" fontSize="14.5" fontWeight="800" fill={c3} style={{ fontFamily: "var(--font-sans)" }}>{rank}</text>
+    </svg>
+  );
+};
+
 const EmptyArt = ({ kind = "project" }) => (
-  <svg width="132" height="104" viewBox="0 0 132 104" fill="none" aria-hidden="true" style={{ marginBottom: 14 }}>
-    <ellipse cx="66" cy="96" rx="44" ry="5" style={{ fill: "var(--border)", opacity: 0.6 }} />
-    <rect x="30" y="22" width="72" height="62" rx="10" transform="rotate(-6 66 53)" style={{ fill: "var(--surface2)", stroke: "var(--border)", strokeWidth: 1.5 }} />
-    <rect x="30" y="18" width="72" height="62" rx="10" style={{ fill: "var(--surface)", stroke: "color-mix(in srgb, var(--sky) 45%, var(--border))", strokeWidth: 1.5 }} />
+  <svg width="148" height="118" viewBox="0 0 148 118" fill="none" aria-hidden="true" style={{ marginBottom: 14 }}>
+    <defs>
+      <linearGradient id="eaFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: "var(--surface)" }} /><stop offset="1" style={{ stopColor: "var(--surface3)" }} /></linearGradient>
+      <radialGradient id="eaOrb" cx="35%" cy="30%" r="80%"><stop offset="0" style={{ stopColor: "var(--sky2)" }} /><stop offset="1" style={{ stopColor: "var(--sky3)" }} /></radialGradient>
+    </defs>
+    <ellipse cx="72" cy="106" rx="48" ry="6" style={{ fill: "var(--text)", opacity: 0.12 }} />
+    <rect x="34" y="26" width="76" height="66" rx="12" transform="rotate(-7 72 59)" style={{ fill: "var(--surface3)", stroke: "var(--border)", strokeWidth: 1.5 }} />
+    <rect x="32" y="24" width="80" height="68" rx="13" style={{ fill: "var(--border)" }} />
+    <rect x="32" y="18" width="80" height="68" rx="13" style={{ fill: "url(#eaFace)", stroke: "color-mix(in srgb, var(--sky) 40%, var(--border))", strokeWidth: 1.5 }} />
+    <path d="M42 19.5h60" style={{ stroke: "#fff", opacity: 0.35, strokeWidth: 1.5, strokeLinecap: "round" }} />
     {kind === "students" ? (
       <>
-        <circle cx="66" cy="42" r="9" style={{ fill: "color-mix(in srgb, var(--sky) 22%, transparent)", stroke: "var(--sky)", strokeWidth: 1.5 }} />
-        <path d="M48 68c2-9 10-14 18-14s16 5 18 14" style={{ stroke: "var(--sky)", strokeWidth: 1.5, strokeLinecap: "round" }} />
+        <circle cx="72" cy="44" r="10" style={{ fill: "color-mix(in srgb, var(--sky) 22%, transparent)", stroke: "var(--sky)", strokeWidth: 1.5 }} />
+        <path d="M53 72c2-10 11-15 19-15s17 5 19 15" style={{ stroke: "var(--sky)", strokeWidth: 1.5, strokeLinecap: "round" }} />
       </>
     ) : (
       <>
-        <rect x="42" y="32" width="48" height="6" rx="3" style={{ fill: "var(--sky)", opacity: 0.55 }} />
-        <rect x="42" y="46" width="36" height="5" rx="2.5" style={{ fill: "var(--text3)", opacity: 0.6 }} />
-        <rect x="42" y="58" width="42" height="5" rx="2.5" style={{ fill: "var(--text3)", opacity: 0.4 }} />
+        <rect x="46" y="34" width="52" height="7" rx="3.5" style={{ fill: "var(--sky)", opacity: 0.6 }} />
+        <rect x="46" y="49" width="38" height="5.5" rx="2.75" style={{ fill: "var(--text3)", opacity: 0.6 }} />
+        <rect x="46" y="61" width="45" height="5.5" rx="2.75" style={{ fill: "var(--text3)", opacity: 0.4 }} />
       </>
     )}
-    <circle cx="106" cy="22" r="3" style={{ fill: "var(--sky)", opacity: 0.5 }} />
-    <circle cx="20" cy="64" r="2.5" style={{ fill: "var(--sky)", opacity: 0.35 }} />
+    <circle cx="116" cy="22" r="9" fill="url(#eaOrb)" />
+    <ellipse cx="113" cy="18.5" rx="3.4" ry="2" fill="#fff" opacity="0.5" transform="rotate(-30 113 18.5)" />
+    <circle cx="20" cy="70" r="3" style={{ fill: "var(--sky)", opacity: 0.4 }} />
   </svg>
 );
 
@@ -914,8 +964,12 @@ const AuthPage = ({ firebase, onAuth, showToast }) => {
       minHeight: "100vh", display: "flex", alignItems: "center",
       justifyContent: "center", padding: "20px 16px",
       background: "radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--sky) 8%, transparent) 0%, transparent 60%)",
+      position: "relative", overflow: "hidden",
     }}>
-      <div style={{ width: "100%", maxWidth: 380, animation: "up 0.35s ease" }}>
+      <div className="auth-blob" style={{ width: 300, height: 300, top: "-70px", left: "-90px", background: "var(--sky)", animation: "blobA 14s ease-in-out infinite" }} />
+      <div className="auth-blob" style={{ width: 260, height: 260, bottom: "-60px", right: "-80px", background: "var(--indigo)", animation: "blobB 17s ease-in-out infinite" }} />
+      <div className="auth-blob" style={{ width: 180, height: 180, top: "46%", right: "10%", background: "var(--green)", opacity: 0.16, animation: "blobA 20s ease-in-out infinite reverse" }} />
+      <div style={{ width: "100%", maxWidth: 380, animation: "up 0.35s ease", position: "relative", zIndex: 1 }}>
         <div style={{ textAlign: "center", marginBottom: 30 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
             <div style={{
@@ -3608,13 +3662,13 @@ export default function Home() {
       <GlobalStyle dark={dark} accent={accent} textScale={TEXT_SCALES[textSize] || 1}/>
       {toast&&<Toast msg={toast}/>}
       {undo&&!toast&&(
-        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(84px + env(safe-area-inset-bottom))",zIndex:9998,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:40,padding:"8px 8px 8px 18px",display:"flex",alignItems:"center",gap:14,fontSize:13,fontWeight:600,color:"var(--text)",boxShadow:"0 12px 40px rgba(0,0,0,0.32)",whiteSpace:"nowrap",animation:"toastPop 0.24s cubic-bezier(0.34,1.56,0.64,1)"}}>
+        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(98px + env(safe-area-inset-bottom))",zIndex:9998,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:40,padding:"8px 8px 8px 18px",display:"flex",alignItems:"center",gap:14,fontSize:13,fontWeight:600,color:"var(--text)",boxShadow:"0 12px 40px rgba(0,0,0,0.32)",whiteSpace:"nowrap",animation:"toastPop 0.24s cubic-bezier(0.34,1.56,0.64,1)"}}>
           {undo.msg}
           <button onClick={undo.fn} style={{border:"none",cursor:"pointer",background:"var(--sky)",color:"#fff",fontWeight:800,fontSize:12.5,padding:"7px 16px",borderRadius:30,fontFamily:"inherit"}}>Undo</button>
         </div>
       )}
       {!online&&(
-        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(76px + env(safe-area-inset-bottom))",zIndex:1500,background:"color-mix(in srgb,var(--yellow) 16%,var(--surface))",border:"1px solid color-mix(in srgb,var(--yellow) 40%,var(--border))",color:"var(--yellow)",padding:"7px 16px",borderRadius:30,fontSize:11.5,fontWeight:700,whiteSpace:"nowrap",boxShadow:"0 8px 24px rgba(0,0,0,0.3)",animation:"fadeIn 0.25s ease",display:"flex",alignItems:"center",gap:7}}><IcoWifiOff s={14}/> Offline · changes sync when you're back</div>
+        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(94px + env(safe-area-inset-bottom))",zIndex:1500,background:"color-mix(in srgb,var(--yellow) 16%,var(--surface))",border:"1px solid color-mix(in srgb,var(--yellow) 40%,var(--border))",color:"var(--yellow)",padding:"7px 16px",borderRadius:30,fontSize:11.5,fontWeight:700,whiteSpace:"nowrap",boxShadow:"0 8px 24px rgba(0,0,0,0.3)",animation:"fadeIn 0.25s ease",display:"flex",alignItems:"center",gap:7}}><IcoWifiOff s={14}/> Offline · changes sync when you're back</div>
       )}
       {splash&&<LogoSplash onDone={()=>setSplash(false)}/>}
       {confirmModal&&(
@@ -4431,8 +4485,8 @@ export default function Home() {
                             const mc=medalColors[idx];
                             const isFirst=idx===0;
                             return(
-                              <div key={s.roll} style={{flex:1,background:`color-mix(in srgb,${mc} 8%,var(--surface))`,border:`1px solid color-mix(in srgb,${mc} 28%,var(--border))`,borderRadius:16,padding:isFirst?"20px 10px 16px":"14px 10px 14px",textAlign:"center",transform:isFirst?"translateY(-6px)":"none",boxShadow:isFirst?`0 8px 24px color-mix(in srgb,${mc} 18%,transparent)`:"none"}}>
-                                                                <div style={{fontSize:isFirst?28:22,marginBottom:6}}>{medals[idx]}</div>
+                              <div key={s.roll} style={{flex:1,background:`linear-gradient(180deg,color-mix(in srgb,${mc} ${isFirst?22:13}%,var(--surface)),var(--surface) 72%)`,border:`1px solid color-mix(in srgb,${mc} 28%,var(--border))`,borderRadius:16,padding:isFirst?"20px 10px 16px":"14px 10px 14px",textAlign:"center",transform:isFirst?"translateY(-6px)":"none",boxShadow:isFirst?`0 1px 0 rgba(255,255,255,0.12) inset, 0 18px 34px -12px color-mix(in srgb,${mc} 45%,transparent)`:`0 1px 0 rgba(255,255,255,0.07) inset, 0 12px 22px -16px color-mix(in srgb,${mc} 40%,transparent)`}}>
+                                                                <div style={{display:"flex",justifyContent:"center",marginBottom:8,animation:isFirst?"floatUp 3.2s ease-in-out infinite":"none"}}><Medal3D rank={idx+1} size={isFirst?46:38}/></div>
                                 <div style={{fontWeight:800,fontSize:12.5,marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",letterSpacing:"-0.01em"}}>{s.name}</div>
                                 <div style={{color:"var(--text2)",fontSize:10,marginBottom:8}}>Roll: {s.roll}</div>
                                 <div style={{display:"inline-block",padding:"3px 10px",borderRadius:10,background:`color-mix(in srgb,${mc} 18%,transparent)`,color:mc,fontSize:12,fontWeight:800,fontFamily:"var(--font-mono)"}}>GPA {s.gpa}</div>
@@ -4457,7 +4511,7 @@ export default function Home() {
                               <tr key={s.roll}>
                                 <td style={{fontWeight:600,fontSize:13,paddingLeft:16}}>{s.name}</td>
                                 <td style={{fontFamily:"var(--font-mono)",color:"var(--text2)",fontSize:12}}>{s.roll}</td>
-                                <td>{rankColor?(<span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:24,height:24,borderRadius:"50%",fontSize:11,fontWeight:800,background:rankColor,color:"#fff"}}>{rank}</span>):(<span style={{color:"var(--text2)",fontSize:12,fontFamily:"var(--font-mono)"}}>#{rank}</span>)}</td>
+                                <td>{rankColor?(<Medal3D rank={rank} size={24}/>):(<span style={{color:"var(--text2)",fontSize:12,fontFamily:"var(--font-mono)"}}>#{rank}</span>)}</td>
                                 <td style={{fontWeight:700,color:gradeColor(s.grade),fontFamily:"var(--font-mono)"}}>{s.gpa}</td>
                                 <td><Pill color={gradeColor(s.grade)}>{s.grade}</Pill></td>
                                 <td style={{fontFamily:"var(--font-mono)",fontSize:12.5}}>{typeof s.total==="number"?Math.round(s.total):s.total}</td>
