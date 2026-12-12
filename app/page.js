@@ -68,6 +68,9 @@ const getMeritRank = (students) =>
   sortByMerit(students)
     .reduce((acc, s, i) => { acc[String(s.roll)] = i + 1; return acc; }, {});
 
+const greetNow = () => { const h = new Date().getHours(); return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night"; };
+const todayLabel = () => { try { return new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }); } catch { return ""; } };
+
 // ─── Browser-history state (keeps Next.js internals, adds our screen) ────────
 const mkHistState = (p, root) => {
   const base = { ...((typeof window !== "undefined" && window.history.state) || {}) };
@@ -244,6 +247,12 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       .app-shell { max-width: 860px !important; width: auto !important; margin-left: max(232px, calc((100vw - 628px) / 2)) !important; margin-right: auto !important; padding: 0 40px 80px !important; }
       .fab { right: 32px; bottom: 32px; }
     }
+    @keyframes rowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes shineSweep { 0%,55% { left: -60%; } 100% { left: 135%; } }
+    .project-card, .srow { animation: rowIn .45s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+    .shine { position: relative; overflow: hidden; }
+    .shine::after { content: ""; position: absolute; top: 0; left: -60%; width: 38%; height: 100%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.2), transparent); transform: skewX(-18deg); animation: shineSweep 5s ease-in-out infinite; }
+    #student-card { scroll-margin-top: 14px; }
     .srow { position: relative; display: flex; align-items: center; gap: 12px; padding: 13px 10px 13px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
     .srow:last-child { border-bottom: none; }
     .srow:hover { background: color-mix(in srgb, var(--sky) 4%, transparent); }
@@ -318,8 +327,8 @@ const EduGradeLogo = ({ size = 44, style = {} }) => (
 );
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
-const Card = ({ children, style = {}, animate, glass }) => (
-  <div style={{
+const Card = ({ children, style = {}, animate, glass, id }) => (
+  <div id={id} style={{
     background: glass ? "color-mix(in srgb, var(--surface) 88%, transparent)" : "var(--surface)",
     border: "1px solid var(--border)",
     borderRadius: 16,
@@ -400,16 +409,20 @@ const Pill = ({ children, color }) => {
   );
 };
 
-const Toast = ({ msg }) => (
-  <div style={{
+const Toast = ({ msg }) => {
+  const c0 = String(msg || "").trim().charAt(0);
+  const tone = c0 === "✓" ? "var(--green)" : c0 === "✗" ? "var(--red)" : c0 === "⚠" ? "var(--amber)" : "var(--sky)";
+  return (
+  <div role="status" style={{
     position: "fixed", top: "calc(18px + env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)",
-    background: "var(--surface)", border: "1px solid var(--border)",
+    background: `linear-gradient(90deg, color-mix(in srgb, ${tone} 14%, var(--surface)), var(--surface) 55%)`, border: `1px solid color-mix(in srgb, ${tone} 38%, var(--border))`,
     color: "var(--text)", padding: "10px 22px", borderRadius: 40, fontSize: 13,
     fontWeight: 600, zIndex: 9999, boxShadow: "0 12px 40px rgba(0,0,0,0.28)",
     animation: "toastPop 0.24s cubic-bezier(0.34,1.56,0.64,1)", whiteSpace: "nowrap",
     display: "flex", alignItems: "center", gap: 8,
   }}>{msg}</div>
-);
+  );
+};
 
 const StatTile = ({ label, value, color, style = {}, onClick, actionLabel }) => (
   <div style={{
@@ -693,10 +706,10 @@ const StudentList = ({ students, onOpen, onDelete }) => {
       <div className="srow-scroll">
         {list.length === 0 ? (
           <div style={{ textAlign: "center", color: "var(--text2)", fontSize: 12.5, padding: "26px 0" }}>No students in this view</div>
-        ) : list.map(s => {
+        ) : list.map((s, idx) => {
           const ok = s.status === "PASS";
           return (
-            <div key={s.roll} className="srow" style={{ "--rowc": ok ? "var(--green)" : "var(--red)" }} onClick={() => onOpen(s)}>
+            <div key={s.roll} className="srow" style={{ "--rowc": ok ? "var(--green)" : "var(--red)", "--i": Math.min(idx, 10) }} onClick={() => onOpen(s)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="srow-name">{s.name}</div>
                 <div className="srow-meta"><span>Roll {s.roll}</span><span>Total {typeof s.total === "number" ? Math.round(s.total) : s.total}</span></div>
@@ -3231,10 +3244,14 @@ export default function Home() {
   const [projectsLoading, setProjectsLoading] = useState(false);
   const isAdmin = user?.email===ADMIN_EMAIL;
 
+  useEffect(()=>{
+    try{ const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content", dark?"#060d19":"#f0f4f9"); }catch{}
+  },[dark]);
   const pageRef = useRef("home");
   useEffect(()=>{ pageRef.current = page; },[page]);
   const go=useCallback((p)=>{
     if (p === pageRef.current) return;
+    try { if (navigator.vibrate) navigator.vibrate(6); } catch {}
     try { window.history.pushState(mkHistState(p), ""); } catch {}
     pageRef.current = p;
     setPage(p);
@@ -3539,7 +3556,7 @@ export default function Home() {
       document.head.appendChild(el);
     };
     ensure("link",{rel:"manifest",href:"/manifest.json"},'link[rel="manifest"]');
-    ensure("meta",{name:"theme-color",content:"#0ea5e9"},'meta[name="theme-color"]');
+    ensure("meta",{name:"theme-color",content:"#060d19"},'meta[name="theme-color"]');
     ensure("link",{rel:"apple-touch-icon",href:"/icon-192.png"},'link[rel="apple-touch-icon"]');
     ensure("meta",{name:"apple-mobile-web-app-capable",content:"yes"},'meta[name="apple-mobile-web-app-capable"]');
     ensure("meta",{name:"mobile-web-app-capable",content:"yes"},'meta[name="mobile-web-app-capable"]');
@@ -3771,9 +3788,9 @@ export default function Home() {
                     Dashboard
                   </div>
                   <h1 style={{fontSize:26,fontWeight:800,letterSpacing:"-0.02em",marginBottom:3}}>
-                    Hi, {userData?.name||user.displayName||user.email.split("@")[0]}
+                    {greetNow()}, {userData?.name||user.displayName||user.email.split("@")[0]} 👋
                   </h1>
-                  <p style={{color:"var(--text2)",fontSize:13}}>{user.email}</p>
+                  <p style={{color:"var(--text2)",fontSize:13}}>{todayLabel()}</p>
                 </div>
 
                 {projects.length>0&&(()=>{
@@ -3828,7 +3845,7 @@ export default function Home() {
                   const pass=p.students.filter(s=>s.status==="PASS").length;
                   const passRate=p.students.length?((pass/p.students.length)*100).toFixed(0):0;
                   return(
-                    <div key={p.id} className="project-card" style={{background:"var(--surface)",border:"1px solid var(--border)",borderLeft:`3px solid ${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]}`,borderRadius:16,marginBottom:9,overflow:"hidden"}}>
+                    <div key={p.id} className="project-card" style={{"--i":Math.min(i,8),background:"var(--surface)",border:"1px solid var(--border)",borderLeft:`3px solid ${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]}`,borderRadius:16,marginBottom:9,overflow:"hidden"}}>
                       <div style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px"}}>
                         <div style={{width:46,height:46,borderRadius:14,flexShrink:0,background:`color-mix(in srgb,${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]} 12%,var(--surface2))`,border:`1px solid color-mix(in srgb,${["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]} 20%,var(--border))`,display:"flex",alignItems:"center",justifyContent:"center"}}>
                           <IcoDoc s={22} c={["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i%6]}/>
@@ -4206,7 +4223,7 @@ export default function Home() {
                       const totalGP = (viewStudent.subjectResults||[]).reduce((s,r)=>s+(r.gp||0),0).toFixed(2);
                       const passCount = (viewStudent.subjectResults||[]).filter(r=>r.pass).length;
                       return (
-                      <Card style={{border:`1px solid color-mix(in srgb,${gradeColor(viewStudent.grade)} 28%,var(--border))`,background:`color-mix(in srgb,${gradeColor(viewStudent.grade)} 4%,var(--surface))`,animation:"up 0.25s ease",borderRadius:18,marginBottom:12,borderLeft:`4px solid ${viewStudent.status==="PASS"?"var(--green)":"var(--red)"}`}}>
+                      <Card id="student-card" style={{border:`1px solid color-mix(in srgb,${gradeColor(viewStudent.grade)} 28%,var(--border))`,background:`color-mix(in srgb,${gradeColor(viewStudent.grade)} 4%,var(--surface))`,animation:"up 0.25s ease",borderRadius:18,marginBottom:12,borderLeft:`4px solid ${viewStudent.status==="PASS"?"var(--green)":"var(--red)"}`}}>
                         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14}}>
                           <div>
                             <div style={{fontWeight:800,fontSize:18,letterSpacing:"-0.02em"}}>{viewStudent.name}</div>
@@ -4307,7 +4324,7 @@ export default function Home() {
                           <div style={{fontSize:12,color:"var(--text2)"}}>Add your first student with the form above</div>
                         </div>
                       ):(
-                        <StudentList students={activeProject.students} onOpen={setViewStudent} onDelete={deleteStudent}/>
+                        <StudentList students={activeProject.students} onOpen={(s)=>{setViewStudent(s);setTimeout(()=>{try{document.getElementById("student-card")?.scrollIntoView({behavior:"smooth",block:"start"});}catch{}},90);}} onDelete={deleteStudent}/>
                       )}
                     </Card>
                   </>
@@ -4529,7 +4546,7 @@ export default function Home() {
                             const mc=medalColors[idx];
                             const isFirst=idx===0;
                             return(
-                              <div key={s.roll} style={{flex:1,background:`linear-gradient(180deg,color-mix(in srgb,${mc} ${isFirst?22:13}%,var(--surface)),var(--surface) 72%)`,border:`1px solid color-mix(in srgb,${mc} 28%,var(--border))`,borderRadius:16,padding:isFirst?"20px 10px 16px":"14px 10px 14px",textAlign:"center",transform:isFirst?"translateY(-6px)":"none",boxShadow:isFirst?`0 1px 0 rgba(255,255,255,0.12) inset, 0 18px 34px -12px color-mix(in srgb,${mc} 45%,transparent)`:`0 1px 0 rgba(255,255,255,0.07) inset, 0 12px 22px -16px color-mix(in srgb,${mc} 40%,transparent)`}}>
+                              <div key={s.roll} className={isFirst?"shine":undefined} style={{flex:1,background:`linear-gradient(180deg,color-mix(in srgb,${mc} ${isFirst?22:13}%,var(--surface)),var(--surface) 72%)`,border:`1px solid color-mix(in srgb,${mc} 28%,var(--border))`,borderRadius:16,padding:isFirst?"20px 10px 16px":"14px 10px 14px",textAlign:"center",transform:isFirst?"translateY(-6px)":"none",boxShadow:isFirst?`0 1px 0 rgba(255,255,255,0.12) inset, 0 18px 34px -12px color-mix(in srgb,${mc} 45%,transparent)`:`0 1px 0 rgba(255,255,255,0.07) inset, 0 12px 22px -16px color-mix(in srgb,${mc} 40%,transparent)`}}>
                                                                 <div style={{display:"flex",justifyContent:"center",marginBottom:8,animation:isFirst?"floatUp 3.2s ease-in-out infinite":"none"}}><Medal3D rank={idx+1} size={isFirst?46:38}/></div>
                                 <div style={{fontWeight:800,fontSize:12.5,marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",letterSpacing:"-0.01em"}}>{s.name}</div>
                                 <div style={{color:"var(--text2)",fontSize:10,marginBottom:8}}>Roll: {s.roll}</div>
@@ -4544,11 +4561,11 @@ export default function Home() {
 
                     <Card style={{padding:0,marginBottom:14,borderRadius:20,overflow:"hidden"}}>
                       <div className="srow-scroll">
-                        {meritTableList.map(s=>{
+                        {meritTableList.map((s,idx)=>{
                           const rank=meritRanks[s.roll];
                           const ok=s.status==="PASS";
                           return(
-                            <div key={s.roll} className="srow" style={{"--rowc":gradeColor(s.grade),cursor:"default"}}>
+                            <div key={s.roll} className="srow" style={{"--rowc":gradeColor(s.grade),"--i":Math.min(idx,10),cursor:"default"}}>
                               <div className="rank-slot">{rank&&rank<=3?<Medal3D rank={rank} size={26}/>:<span className="rank-num">#{rank}</span>}</div>
                               <div style={{flex:1,minWidth:0}}>
                                 <div className="srow-name">{s.name}</div>
