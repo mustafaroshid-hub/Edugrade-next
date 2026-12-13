@@ -366,6 +366,45 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .pcard-meta span + span::before { content: none; }
     .trow::before, .srow::before { box-shadow: none; }
     .trow[data-top="1"] { background: color-mix(in srgb, var(--rowc) 7%, transparent); }
+    /* ── Motion & interaction layer ── */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sheetIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes barRise { from { height: 0; } }
+    @keyframes syncPulse { 50% { opacity: .3; } }
+    button { transition: transform .12s ease, background-color .15s, border-color .15s, color .15s, opacity .15s, filter .15s; }
+    button:not(:disabled):active { transform: scale(.97); }
+    @media (hover: hover) { button:not(:disabled):hover { filter: brightness(1.08); } }
+    input:focus-visible { outline: none; }
+    .chip { transition: background .15s, border-color .15s, color .15s, transform .12s; }
+    .pcard-main { transition: background .15s; }
+    .pcard-main:hover { background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+    input.err { border-color: var(--red) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 16%, transparent) !important; }
+    input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--text3); background: var(--surface2); display: inline-grid; place-content: center; transition: background .15s, border-color .15s, transform .1s; cursor: pointer; flex-shrink: 0; vertical-align: middle; }
+    input[type="checkbox"]::after { content: ""; width: 10px; height: 10px; background: #fff; transform: scale(0); transition: transform .16s cubic-bezier(.3,.9,.4,1.2); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
+    input[type="checkbox"]:checked { background: var(--sky3); border-color: var(--sky3); }
+    input[type="checkbox"]:checked::after { transform: scale(1); }
+    input[type="checkbox"]:active { transform: scale(.92); }
+    .seg { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 3px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; }
+    .seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); background: var(--surface); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.28); transform: translateX(calc(var(--i) * 100%)); transition: transform .26s cubic-bezier(.3,.7,.2,1); }
+    .seg-btn { position: relative; z-index: 1; padding: 8px 6px; border: none; background: transparent; font-size: 12px; font-weight: 600; color: var(--text2); border-radius: 8px; transition: color .2s; }
+    .seg-btn[data-on="1"] { color: var(--sky); }
+    .acc { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.3,.7,.2,1); }
+    .acc[data-open="1"] { grid-template-rows: 1fr; }
+    .acc-in { overflow: hidden; min-height: 0; }
+    .dock-ind { position: absolute; top: 0; left: 4px; height: 2px; width: calc((100% - 8px) / var(--n)); transform: translateX(calc(var(--i) * 100%)); transition: transform .28s cubic-bezier(.3,.7,.2,1), opacity .2s; display: flex; justify-content: center; pointer-events: none; }
+    .dock-ind::after { content: ""; width: 26px; height: 2px; border-radius: 2px; background: var(--sky); }
+    nav.dock[style*="--i: -1"] .dock-ind { opacity: 0; }
+    @media (min-width: 1024px) { .dock-ind { display: none; } }
+    [style*="position: fixed"][style*="inset: 0px"] { animation: fadeIn .18s ease; }
+    [style*="position: fixed"][style*="inset: 0px"] > div { animation: sheetIn .24s cubic-bezier(.2,.8,.2,1); }
+    [style*="transition: height"] { animation: barRise .7s cubic-bezier(.2,.7,.2,1) backwards; }
+    .sync[data-saving="1"] i { background: var(--sky); box-shadow: none; animation: syncPulse 1s ease-in-out infinite; }
+    .appbar { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    @media (max-width: 1023px) {
+      nav.dock { background: color-mix(in srgb, var(--surface) 93%, transparent) !important; backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important; }
+      .dock-btn[data-active="1"]::before { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .seg-thumb, .dock-ind, .acc, button, input[type="checkbox"], input[type="checkbox"]::after { transition: none !important; } [style*="position: fixed"][style*="inset: 0px"], [style*="position: fixed"][style*="inset: 0px"] > div, [style*="transition: height"] { animation: none !important; } }
     @media (prefers-reduced-motion: reduce) { .page > *, .trow, .srow, .project-card, .srow-bar i, [style*="transition: width"] { animation: none !important; } }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -437,8 +476,9 @@ const Btn = ({ children, onClick, variant = "primary", style = {}, disabled, loa
   };
   const v = {
     primary: {
-      background: "var(--sky3)",
+      background: "linear-gradient(180deg, color-mix(in srgb, var(--sky3) 86%, #fff), var(--sky3))",
       color: "#fff",
+      boxShadow: "0 1px 0 rgba(255,255,255,0.18) inset, 0 1px 2px rgba(0,0,0,0.25)",
     },
     secondary: {
       background: "var(--surface2)", color: "var(--text)",
@@ -605,41 +645,51 @@ const ProgressRing = ({ value, size = 46, stroke = 5 }) => {
 };
 
 // ─── Charts ──────────────────────────────────────────────────────────────────
-const DonutChart = ({ data, size = 132, thickness = 16, centerValue, centerLabel }) => {
+const DonutChart = ({ data, size = 132, thickness = 16, centerValue, centerLabel, active, onSelect }) => {
   const total = data.reduce((a, d) => a + d.value, 0);
   const r = (size - thickness) / 2, C = 2 * Math.PI * r;
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => { const t = requestAnimationFrame(() => setDrawn(true)); return () => cancelAnimationFrame(t); }, []);
+  const sel = active ? data.find(d => d.label === active) : null;
   let acc = 0;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flexShrink: 0 }} role="img" aria-label={`${centerValue} ${centerLabel}`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={thickness} />
       {total > 0 && data.filter(d => d.value > 0).map((d, i) => {
         const frac = d.value / total, len = Math.max(frac * C - 2, 0.5);
+        const shown = drawn ? len : 0;
         const el = (
           <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color} strokeWidth={thickness}
-            strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc * C}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+            strokeDasharray={`${shown} ${C - shown}`} strokeDashoffset={-acc * C}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            style={{ transition: "stroke-dasharray .9s cubic-bezier(.2,.7,.2,1), opacity .2s", opacity: active && active !== d.label ? 0.28 : 1, cursor: onSelect ? "pointer" : "default" }}
+            onMouseEnter={onSelect ? () => onSelect(d.label) : undefined} onMouseLeave={onSelect ? () => onSelect(null) : undefined}
+            onClick={onSelect ? () => onSelect(active === d.label ? null : d.label) : undefined}>
+            <title>{`${d.label}: ${d.value} ${d.value === 1 ? "student" : "students"} (${Math.round(frac * 100)}%)`}</title>
+          </circle>
         );
         acc += frac;
         return el;
       })}
-      <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" style={{ fontSize: size * 0.22, fontWeight: 800, fill: "var(--text)", fontFamily: "var(--font-mono)" }}>{centerValue}</text>
-      <text x="50%" y="64%" textAnchor="middle" dominantBaseline="middle" style={{ fontSize: size * 0.085, fontWeight: 600, fill: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.08em" }}>{centerLabel}</text>
+      <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" style={{ fontSize: size * 0.22, fontWeight: 800, fill: "var(--text)", fontFamily: "var(--font-mono)" }}>{sel ? sel.value : centerValue}</text>
+      <text x="50%" y="64%" textAnchor="middle" dominantBaseline="middle" style={{ fontSize: size * 0.085, fontWeight: 600, fill: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.08em" }}>{sel ? `Grade ${sel.label}` : centerLabel}</text>
     </svg>
   );
 };
 
 const GradeOverviewCard = ({ dist, total }) => {
   const keys = gradeKeysOf(dist);
+  const [act, setAct] = useState(null);
   return (
     <Card style={{ marginBottom: 14, borderRadius: 14 }}>
       <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 14 }}>Grade Overview</div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
-        <DonutChart data={keys.map(g => ({ label: g, value: dist[g], color: gradeColor(g) }))} centerValue={total} centerLabel="students" />
+        <DonutChart data={keys.map(g => ({ label: g, value: dist[g], color: gradeColor(g) }))} centerValue={total} centerLabel="students" active={act} onSelect={setAct} />
         <div style={{ flex: 1, minWidth: 150, display: "flex", flexDirection: "column" }}>
           {keys.map(g => {
             const n = dist[g]; const pc = total ? Math.round((n / total) * 100) : 0;
             return (
-              <div key={g} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
+              <div key={g} onMouseEnter={() => setAct(g)} onMouseLeave={() => setAct(null)} onClick={() => setAct(a => a === g ? null : g)} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, padding: "6px 0", borderBottom: "1px solid var(--border)", cursor: "pointer", opacity: act && act !== g ? 0.4 : 1, transition: "opacity .2s" }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: gradeColor(g), flexShrink: 0 }} />
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, width: 30 }}>{g}</span>
                 <span style={{ flex: 1, color: "var(--text2)" }}>{n} {n === 1 ? "student" : "students"}</span>
@@ -860,20 +910,17 @@ const MeritList = ({ students, ranks, maxMarks }) => (
 );
 
 // ─── Segmented control ───────────────────────────────────────────────────────
-const Segmented = ({ options, value, onChange }) => (
-  <div role="group" style={{ display: "flex", gap: 4, padding: 3, background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 12 }}>
-    {options.map(o => {
-      const on = value === o.value;
-      return (
-        <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={on} style={{
-          flex: 1, padding: "8px 6px", borderRadius: 9, border: "none", fontSize: 12, fontWeight: 600,
-          background: on ? "var(--surface)" : "transparent", color: on ? "var(--sky)" : "var(--text2)",
-          boxShadow: on ? "0 1px 3px rgba(0,0,0,0.25)" : "none",
-        }}>{o.label}</button>
-      );
-    })}
-  </div>
-);
+const Segmented = ({ options, value, onChange }) => {
+  const i = Math.max(0, options.findIndex(o => o.value === value));
+  return (
+    <div role="group" className="seg" style={{ "--n": options.length, "--i": i }}>
+      <span className="seg-thumb" aria-hidden="true" />
+      {options.map(o => (
+        <button key={o.value} className="seg-btn" data-on={value === o.value ? "1" : "0"} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  );
+};
 
 // ─── Student List Modal ───────────────────────────────────────────────────────
 const StudentListModal = ({ title, students, color, onClose }) => (
@@ -1812,8 +1859,8 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
                 <Card style={{ marginBottom: 14, borderRadius: 14 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 14 }}>+ Add / Update Student</div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
-                    <div><Label>Student Name</Label><input placeholder="Full name" value={studentName} onChange={e => setStudentName(e.target.value)} /></div>
-                    <div><Label>Roll No.</Label><input placeholder="Roll" value={roll} onChange={e => setRoll(e.target.value)} /></div>
+                    <div><Label>Student Name</Label><input placeholder="Full name" value={studentName} className={formErr&&!studentName.trim()?"err":undefined} aria-invalid={formErr&&!studentName.trim()} onChange={e => setStudentName(e.target.value)} /></div>
+                    <div><Label>Roll No.</Label><input placeholder="Roll" value={roll} className={formErr&&!roll.trim()?"err":undefined} aria-invalid={formErr&&!roll.trim()} onChange={e => setRoll(e.target.value)} /></div>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
                     {Array(activeProject.subjectCount).fill(null).map((_, si) => {
@@ -2213,6 +2260,7 @@ const Dock = ({ page, go, isAdmin, onAdminOpen }) => {
   ];
   return (
     <nav className="dock" style={{
+      "--n": tabs.length + (isAdmin ? 1 : 0), "--i": tabs.findIndex(t => t.id === page),
       position: "fixed", bottom: 0, left: 0, right: 0,
       display: "flex", gap: 0, padding: "6px 4px calc(10px + env(safe-area-inset-bottom))",
       background: "color-mix(in srgb, var(--surface) 90%, transparent)",
@@ -2221,6 +2269,7 @@ const Dock = ({ page, go, isAdmin, onAdminOpen }) => {
       boxShadow: "0 -10px 30px -14px rgba(0,0,0,0.4)",
       zIndex: 1000,
     }}>
+      <span className="dock-ind" aria-hidden="true" />
       {tabs.map(t => {
         const active = page === t.id;
         return (
@@ -3276,6 +3325,7 @@ export default function Home() {
   const [dark,     setDark]     = useState(true);
   const [toast,    setToast]    = useState("");
   const [undo,     setUndo]     = useState(null);
+  const [formErr,  setFormErr]  = useState(false);
   useEffect(()=>{ if(!undo) return; const t=setTimeout(()=>setUndo(null),6000); return ()=>clearTimeout(t); },[undo]);
   const [showAdmin,setShowAdmin]= useState(false);
   const [isAccountBlocked, setIsAccountBlocked] = useState(false);
@@ -3560,7 +3610,7 @@ export default function Home() {
   // ── Add Student ─────────────────────────────────────────────────────
   const addStudent=()=>{
     if(!activeProject) return;
-    if(!studentName.trim()||!roll.trim()) return showToast("⚠ Name & Roll required");
+    if(!studentName.trim()||!roll.trim()){ setFormErr(true); return showToast("⚠ Name & Roll required"); }
     const rollKey=roll.trim();
     const existing=activeProject.students.find(s=>String(s.roll)===rollKey);
     if(existing){
@@ -3572,7 +3622,7 @@ export default function Home() {
 
   const commitStudent=async()=>{
     if(!activeProject) return;
-    if(!studentName.trim()||!roll.trim()) return showToast("⚠ Name & Roll required");
+    if(!studentName.trim()||!roll.trim()){ setFormErr(true); return showToast("⚠ Name & Roll required"); }
     const {gpa,grade,total,subResults,status}=calcStudent(subjectEntries,activeProject);
     const obj={
       name:studentName.trim(), roll:roll.trim(),
@@ -3906,7 +3956,7 @@ export default function Home() {
             <header className="appbar">
               <div className="appbar-brand"><EduGradeLogo size={30}/><span>EduGrade</span></div>
               <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:12}}>
-                <span className="sync" data-off={online?"0":"1"}><i/>{online?"Synced":"Offline"}</span>
+                <span className="sync" data-off={online?"0":"1"} data-saving={saving?"1":"0"}><i/>{!online?"Offline":saving?"Saving…":"Synced"}</span>
                 <button className="appbar-avatar" aria-label="Account and settings" onClick={()=>go("settings")}>{(userData?.name||user?.email||"?")[0].toUpperCase()}</button>
               </div>
             </header>
@@ -4216,10 +4266,10 @@ export default function Home() {
                       })()}
                       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
                         <div><Label>Student Name</Label>
-                          <input placeholder="Full name" value={studentName} onChange={e=>setStudentName(e.target.value)}/>
+                          <input placeholder="Full name" value={studentName} className={formErr&&!studentName.trim()?"err":undefined} aria-invalid={formErr&&!studentName.trim()} onChange={e=>setStudentName(e.target.value)}/>
                         </div>
                         <div><Label>Roll No.</Label>
-                          <input placeholder="Roll" value={roll} onChange={e=>setRoll(e.target.value)}/>
+                          <input placeholder="Roll" value={roll} className={formErr&&!roll.trim()?"err":undefined} aria-invalid={formErr&&!roll.trim()} onChange={e=>setRoll(e.target.value)}/>
                         </div>
                       </div>
 
@@ -4269,7 +4319,7 @@ export default function Home() {
                                 </div>
                               </div>
 
-                              {!collapsedSubs[si]&&<div style={{padding:"10px 12px",display:"flex",flexDirection:"column",gap:7}}>
+                              <div className="acc" data-open={collapsedSubs[si]?"0":"1"}><div className="acc-in"><div style={{padding:"10px 12px",display:"flex",flexDirection:"column",gap:7}}>
                                 {Array(na).fill(null).map((_,ai)=>(
                                   <div key={ai} style={{display:"flex",alignItems:"center",gap:10}}>
                                     <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>Assignment {ai+1}</span>
@@ -4311,7 +4361,7 @@ export default function Home() {
                                     </div>
                                   </div>
                                 </div>
-                              </div>}
+                              </div></div></div>
                             </div>
                           );
                         })}
