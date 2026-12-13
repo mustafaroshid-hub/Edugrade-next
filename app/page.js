@@ -423,6 +423,23 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .dock-ind::after { box-shadow: 0 0 12px color-mix(in srgb, var(--sky) 70%, transparent); }
     .seg { box-shadow: 0 1px 2px rgba(0,0,0,.2) inset; }
     .seg-thumb { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 6%), var(--surface)); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi { position: relative; overflow: hidden; padding: 14px 14px 12px; border-radius: 14px; border: 1px solid var(--border);
+      background: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--kc) ${dark ? 16 : 10}%, transparent), transparent 65%), var(--surface);
+      box-shadow: 0 1px 0 ${dark ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.9)"} inset; }
+    .kpi::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--kc); }
+    .kpi-l { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text2); }
+    .kpi-v { font-family: var(--font-mono); font-size: 26px; font-weight: 800; line-height: 1.15; margin: 4px 0 2px; color: var(--text); }
+    .kpi-v small { font-size: 13px; color: var(--text2); margin-left: 1px; }
+    .kpi-s { font-size: 11.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (min-width: 640px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+    .pfbar { display: flex; height: 8px; gap: 3px; border-radius: 6px; overflow: hidden; }
+    .pfbar span { display: block; height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.2,.7,.2,1); }
+    .hist { display: flex; align-items: flex-end; gap: 5px; }
+    .hist-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .hist-n { font-size: 10px; font-weight: 700; font-family: var(--font-mono); color: var(--text2); margin-bottom: 3px; }
+    .hist-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: var(--text2); font-family: var(--font-mono); }
+    @media (hover: hover) { .hist-col:hover > div { filter: brightness(1.25); } }
     /* ── Motion & interaction layer ── */
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes sheetIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -775,6 +792,76 @@ const SubjectBarChart = ({ items }) => {
           </div>
         );
       })}
+    </div>
+  );
+};
+
+
+// ─── Stats dashboard extras (computed from real student totals only) ─────────
+const classPcts = (students, maxMarks) => students.map(s => ({ s, p: pctOf(s.total, maxMarks) })).filter(x => x.p !== null);
+
+const StatKpis = ({ students, maxMarks }) => {
+  const rows = classPcts(students, maxMarks);
+  if (!rows.length) return null;
+  const sorted = [...rows].sort((a, b) => b.p - a.p);
+  const avg = rows.reduce((a, x) => a + x.p, 0) / rows.length;
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[mid].p : (sorted[mid - 1].p + sorted[mid].p) / 2;
+  const top = sorted[0], low = sorted[sorted.length - 1];
+  const tiles = [
+    { l: "Top score", v: top.p, sub: top.s.name, c: "var(--amber)" },
+    { l: "Class average", v: avg, sub: `${rows.length} students`, c: "var(--sky)" },
+    { l: "Median", v: median, sub: "middle student", c: "var(--indigo)" },
+    { l: "Lowest", v: low.p, sub: low.s.name, c: "var(--red)" },
+  ];
+  return (
+    <div className="kpis">
+      {tiles.map(t => (
+        <div key={t.l} className="kpi" style={{ "--kc": t.c }}>
+          <div className="kpi-l">{t.l}</div>
+          <div className="kpi-v">{t.v.toFixed(1)}<small>%</small></div>
+          <div className="kpi-s" title={t.sub}>{t.sub}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const PassFailBar = ({ pass, fail }) => {
+  const total = pass + fail;
+  if (!total) return null;
+  return (
+    <div style={{ marginTop: 16 }}>
+      <div className="pfbar" role="img" aria-label={`${pass} passed, ${fail} failed`}>
+        {pass > 0 && <span style={{ width: `${(pass / total) * 100}%`, background: "var(--green)" }} title={`Passed: ${pass}`} />}
+        {fail > 0 && <span style={{ width: `${(fail / total) * 100}%`, background: "var(--red)" }} title={`Failed: ${fail}`} />}
+      </div>
+    </div>
+  );
+};
+
+const ScoreHistogram = ({ students, maxMarks, passMark = 33 }) => {
+  const rows = classPcts(students, maxMarks);
+  if (!rows.length) return null;
+  const bins = Array.from({ length: 10 }, (_, i) => ({ lo: i * 10, hi: i * 10 + 10, n: 0 }));
+  rows.forEach(({ p }) => { bins[Math.min(9, Math.floor(p / 10))].n++; });
+  const mx = Math.max(1, ...bins.map(b => b.n));
+  const H = 110;
+  return (
+    <div>
+      <div className="hist" style={{ height: H + 22 }}>
+        {bins.map((b, i) => {
+          const fail = b.hi <= passMark;
+          const c = fail ? "var(--red)" : "var(--sky)";
+          return (
+            <div key={i} className="hist-col" title={`${b.lo}–${b.hi}%: ${b.n} ${b.n === 1 ? "student" : "students"}`}>
+              <span className="hist-n" style={{ opacity: b.n ? 1 : 0 }}>{b.n}</span>
+              <div style={{ width: "100%", height: b.n ? Math.max(4, (b.n / mx) * H) : 2, borderRadius: "6px 6px 2px 2px", background: b.n ? `linear-gradient(180deg, ${c}, color-mix(in srgb, ${c} 45%, transparent))` : "var(--border)", transition: "height .5s cubic-bezier(.2,.7,.2,1)" }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="hist-axis">{["0", "20", "40", "60", "80", "100%"].map(t => <span key={t}>{t}</span>)}</div>
     </div>
   );
 };
@@ -4588,13 +4675,26 @@ export default function Home() {
                             </div>
                           </div>
                         </div>
-                        <div style={{display:"flex",gap:9,marginTop:16}}>
+                        <PassFailBar pass={pass} fail={fail}/>
+                        <div style={{display:"flex",gap:9,marginTop:12}}>
                           <Btn variant="green" size="sm" disabled={pass===0} style={{flex:1}} onClick={()=>setStudentModal({title:"Passed Students",students:activeProject.students.filter(s=>s.status==="PASS"),color:"var(--green)"})}>✓ Passed · {pass}</Btn>
                           <Btn variant="danger" size="sm" disabled={fail===0} style={{flex:1}} onClick={()=>setStudentModal({title:"Failed Students",students:activeProject.students.filter(s=>s.status==="FAIL"),color:"var(--red)"})}>✗ Failed · {fail}</Btn>
                         </div>
                       </Card>
 
+                      <StatKpis students={activeProject.students} maxMarks={getMaxMarks(activeProject)}/>
+
                       <GradeOverviewCard dist={gradeDistrib} total={total}/>
+
+                      {total>0&&(
+                        <Card style={{marginBottom:14,borderRadius:14}}>
+                          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:14}}>
+                            <div style={{fontWeight:700,fontSize:13.5,whiteSpace:"nowrap"}}>Score Distribution</div>
+                            <div style={{fontSize:11,color:"var(--text2)"}}>students per 10% band</div>
+                          </div>
+                          <ScoreHistogram students={activeProject.students} maxMarks={getMaxMarks(activeProject)} passMark={activeProject.passThreshold??33}/>
+                        </Card>
+                      )}
 
                       <Card style={{marginBottom:14,borderRadius:14}}>
                         <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Grade Details</div>
