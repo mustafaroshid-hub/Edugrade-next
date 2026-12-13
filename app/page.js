@@ -1313,6 +1313,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
 
   // entry form
   const [studentName,    setStudentName]    = useState("");
+  const [formErr, setFormErr] = useState(false);
   const [roll,           setRoll]           = useState("");
   const [subjectEntries, setSubjectEntries] = useState([]);
 
@@ -1544,7 +1545,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
   // ── Student CRUD ───────────────────────────────────────────────────────────────
   const addStudent = () => {
     if (!activeProject) return;
-    if (!studentName.trim() || !roll.trim()) return showToast("⚠ Name & Roll required");
+    if (!studentName.trim() || !roll.trim()) { setFormErr(true); return showToast("⚠ Name & Roll required"); }
     const rollKey = roll.trim();
     const existing = activeProject.students.find(s => String(s.roll) === rollKey);
     if (existing) {
@@ -1556,7 +1557,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
 
   const commitStudent = async () => {
     if (!activeProject) return;
-    if (!studentName.trim() || !roll.trim()) return showToast("⚠ Name & Roll required");
+    if (!studentName.trim() || !roll.trim()) { setFormErr(true); return showToast("⚠ Name & Roll required"); }
     const { gpa, grade, total, subResults, status } = calcStudent(subjectEntries, activeProject);
     const obj = { name: studentName.trim(), roll: roll.trim(), gpa, grade, total, status, subjectResults: subResults, finalMarks: subResults.map(r => r.ab) };
     setSaving(true);
