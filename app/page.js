@@ -516,17 +516,14 @@ const EduGradeLogo = ({ size = 44, style = {} }) => (
     <defs>
       <linearGradient id="logoGrad" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#38bdf8"/><stop offset="1" stopColor="#3b4fd8"/></linearGradient>
       <linearGradient id="logoShine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" stopOpacity=".22"/><stop offset=".5" stopColor="#fff" stopOpacity="0"/></linearGradient>
+      <linearGradient id="logoGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fde68a"/><stop offset="1" stopColor="#f59e0b"/></linearGradient>
     </defs>
     <rect width="64" height="64" rx="17" fill="url(#logoGrad)"/>
     <rect width="64" height="64" rx="17" fill="url(#logoShine)"/>
-    <g fill="#fff">
-      <rect x="15" y="14" width="8" height="36" rx="4"/>
-      <rect x="15" y="14" width="30" height="8" rx="4"/>
-      <rect x="15" y="28" width="22" height="8" rx="4" fillOpacity=".72"/>
-      <rect x="15" y="42" width="30" height="8" rx="4" fillOpacity=".48"/>
-    </g>
-    <circle cx="49" cy="47" r="10" fill="#10b981" stroke="#2f47cf" strokeWidth="3"/>
-    <path d="M44.6 47.2l3.4 3.4 5.6-6.6" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+    <rect x="9" y="34" width="14" height="20" rx="3.5" fill="#fff" fillOpacity=".6"/>
+    <rect x="25" y="15" width="14" height="39" rx="3.5" fill="#fff"/>
+    <path d="M25 18.5a3.5 3.5 0 0 1 3.5-3.5h7a3.5 3.5 0 0 1 3.5 3.5V25H25z" fill="url(#logoGold)"/>
+    <rect x="41" y="42" width="14" height="12" rx="3.5" fill="#fff" fillOpacity=".42"/>
   </svg>
 );
 
