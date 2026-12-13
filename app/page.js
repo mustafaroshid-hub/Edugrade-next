@@ -443,6 +443,24 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .hist-n { font-size: 10px; font-weight: 700; font-family: var(--font-mono); color: var(--text2); margin-bottom: 3px; }
     .hist-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: var(--text2); font-family: var(--font-mono); }
     @media (hover: hover) { .hist-col:hover > div { filter: brightness(1.25); } }
+    /* ── v25: glow removal (neutral, calm surfaces) ── */
+    .page::before { display: none !important; }
+    body::before { display: none !important; }
+    .page > div:first-child > div:first-child { color: var(--text2) !important; }
+    .page h1, .hero h1 { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--text); }
+    .card::before { display: none !important; }
+    .hero { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff ${dark ? 3 : 0}%), var(--surface)) !important;
+      border-color: var(--border) !important; box-shadow: 0 1px 0 ${dark ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.9)"} inset, 0 10px 26px -14px rgba(${dark ? "0,0,0,.6" : "20,40,80,.2"}) !important; }
+    .hero::before { display: none !important; }
+    .hero-eyebrow { color: var(--text2) !important; }
+    .hero-stat:last-child b { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--green); }
+    .pcard-icon { background: var(--surface2) !important; border-color: var(--border) !important; }
+    @media (hover: hover) { .pcard:hover { border-color: color-mix(in srgb, var(--text) 22%, var(--border)) !important; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 12px 26px -14px rgba(0,0,0,.5) !important; } }
+    .page[data-sec="stats"] .card:first-of-type > div:first-child svg:first-child { filter: none !important; }
+    .page[data-sec="stats"] .card:first-of-type { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff ${dark ? 3 : 0}%), var(--surface)) !important; }
+    .page[data-sec="merit"] .tbl { background: none; }
+    .dock-ind::after { box-shadow: none !important; }
+    .kpi { background: var(--surface) !important; }
     /* ── Motion & interaction layer ── */
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes sheetIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -555,7 +573,7 @@ const Btn = ({ children, onClick, variant = "primary", style = {}, disabled, loa
     primary: {
       background: "linear-gradient(180deg, color-mix(in srgb, var(--sky3) 86%, #fff), var(--sky3))",
       color: "#fff",
-      boxShadow: "0 1px 0 rgba(255,255,255,0.2) inset, 0 8px 18px -8px color-mix(in srgb, var(--sky3) 80%, transparent)",
+      boxShadow: "0 1px 0 rgba(255,255,255,0.18) inset, 0 1px 2px rgba(0,0,0,0.25)",
     },
     secondary: {
       background: "var(--surface2)", color: "var(--text)",
