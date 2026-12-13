@@ -512,26 +512,21 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
 
 // ─── EduGrade Logo SVG Component ─────────────────────────────────────────────
 const EduGradeLogo = ({ size = 44, style = {} }) => (
-  <svg width={size} height={size} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" style={style}>
-    {/* Graduation cap shape */}
-    <rect width="44" height="44" rx="12" fill="url(#logoGrad)" />
-    {/* Book pages */}
-    <rect x="9" y="14" width="11" height="16" rx="2" fill="rgba(255,255,255,0.25)" />
-    <rect x="11" y="14" width="11" height="16" rx="2" fill="rgba(255,255,255,0.35)" />
-    {/* Star/sparkle top right */}
-    <circle cx="33" cy="12" r="3" fill="rgba(255,255,255,0.9)" />
-    <path d="M33 9v6M30 12h6" stroke="rgba(14,165,233,0.5)" strokeWidth="1.5" strokeLinecap="round"/>
-    {/* Check mark */}
-    <path d="M19 22.5l2.5 2.5 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    {/* Bottom bar */}
-    <rect x="9" y="33" width="26" height="3" rx="1.5" fill="rgba(255,255,255,0.2)" />
-    <rect x="9" y="33" width="18" height="3" rx="1.5" fill="rgba(255,255,255,0.6)" />
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style={style} role="img" aria-label="EduGrade">
     <defs>
-      <linearGradient id="logoGrad" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#38bdf8"/>
-        <stop offset="100%" stopColor="#0369a1"/>
-      </linearGradient>
+      <linearGradient id="logoGrad" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#38bdf8"/><stop offset="1" stopColor="#3b4fd8"/></linearGradient>
+      <linearGradient id="logoShine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" stopOpacity=".22"/><stop offset=".5" stopColor="#fff" stopOpacity="0"/></linearGradient>
     </defs>
+    <rect width="64" height="64" rx="17" fill="url(#logoGrad)"/>
+    <rect width="64" height="64" rx="17" fill="url(#logoShine)"/>
+    <g fill="#fff">
+      <rect x="15" y="14" width="8" height="36" rx="4"/>
+      <rect x="15" y="14" width="30" height="8" rx="4"/>
+      <rect x="15" y="28" width="22" height="8" rx="4" fillOpacity=".72"/>
+      <rect x="15" y="42" width="30" height="8" rx="4" fillOpacity=".48"/>
+    </g>
+    <circle cx="49" cy="47" r="10" fill="#10b981" stroke="#2f47cf" strokeWidth="3"/>
+    <path d="M44.6 47.2l3.4 3.4 5.6-6.6" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
 );
 
