@@ -366,6 +366,63 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .pcard-meta span + span::before { content: none; }
     .trow::before, .srow::before { box-shadow: none; }
     .trow[data-top="1"] { background: color-mix(in srgb, var(--rowc) 7%, transparent); }
+    /* ── v22 Aurora: rich, lit, per-section character (static effects only) ── */
+    .page { position: relative; --sec: var(--sky); --sec2: var(--indigo); }
+    .page[data-sec="entry"]    { --sec: var(--indigo); --sec2: var(--sky); }
+    .page[data-sec="stats"]    { --sec: var(--green);  --sec2: var(--sky); }
+    .page[data-sec="merit"]    { --sec: var(--amber);  --sec2: var(--red); }
+    .page[data-sec="settings"] { --sec: #a78bfa;       --sec2: var(--indigo); }
+    .page::before { content: ""; position: absolute; left: -16px; right: -16px; top: -72px; height: 340px; z-index: -1; pointer-events: none;
+      background: radial-gradient(60% 100% at 18% 0%, color-mix(in srgb, var(--sec) ${dark ? 30 : 18}%, transparent), transparent 70%),
+                  radial-gradient(50% 90% at 92% 0%, color-mix(in srgb, var(--sec2) ${dark ? 15 : 10}%, transparent), transparent 70%); }
+    body::before { display: block !important; content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background: radial-gradient(80% 50% at 50% 110%, color-mix(in srgb, var(--indigo) ${dark ? 12 : 8}%, transparent), transparent 70%); }
+    .page h1 { background: linear-gradient(180deg, var(--text) 40%, color-mix(in srgb, var(--text) 62%, var(--sec))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -.03em; }
+    .page > div:first-child > div:first-child { color: var(--sec) !important; }
+
+    .card { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, ${dark ? "#fff" : "#fff"} ${dark ? 3.5 : 0}%), var(--surface)) !important;
+      border-color: color-mix(in srgb, var(--text) ${dark ? 11 : 9}%, transparent) !important;
+      box-shadow: 0 1px 0 ${dark ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.9)"} inset, 0 10px 28px -14px rgba(${dark ? "0,0,0,.65" : "20,40,80,.22"}) !important; }
+    .card::before { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 1px; pointer-events: none;
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sec) 70%, transparent), transparent); opacity: .55; }
+    .card .card { box-shadow: none !important; background: var(--surface2) !important; }
+    .card .card::before { display: none; }
+
+    .hero { border: 1px solid color-mix(in srgb, var(--sky) 30%, var(--border)) !important; border-radius: 20px !important; padding: 22px 20px 18px !important;
+      background:
+        radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--indigo) ${dark ? 34 : 22}%, transparent), transparent 60%),
+        radial-gradient(70% 110% at 0% 0%, color-mix(in srgb, var(--sky) ${dark ? 30 : 20}%, transparent), transparent 62%),
+        linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--sky)), var(--surface)) !important;
+      box-shadow: 0 1px 0 rgba(255,255,255,${dark ? .09 : .8}) inset, 0 18px 40px -20px color-mix(in srgb, var(--sky) 55%, transparent) !important; }
+    .hero::before { display: block !important; width: 100%; height: 100%; right: 0; top: 0; border-radius: 0; opacity: .5;
+      background-image: radial-gradient(color-mix(in srgb, var(--text) 18%, transparent) 1px, transparent 1.2px); background-size: 16px 16px;
+      -webkit-mask-image: linear-gradient(200deg, #000, transparent 55%); mask-image: linear-gradient(200deg, #000, transparent 55%); }
+    .hero-eyebrow { color: var(--sky) !important; }
+    .hero h1 { font-size: 26px !important; background: linear-gradient(180deg, var(--text), color-mix(in srgb, var(--text) 70%, var(--sky))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-stat b { font-size: 26px !important; }
+    .hero-stat:last-child b { background: linear-gradient(135deg, var(--green), var(--sky)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .pcard { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff ${dark ? 3 : 0}%), var(--surface)) !important; border-radius: 16px !important;
+      box-shadow: 0 1px 0 ${dark ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.9)"} inset, 0 10px 26px -14px rgba(${dark ? "0,0,0,.6" : "20,40,80,.2"}) !important;
+      transition: transform .2s ease, border-color .2s, box-shadow .2s; }
+    @media (hover: hover) { .pcard:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--sky) 45%, var(--border)) !important; box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 16px 34px -14px color-mix(in srgb, var(--sky) 40%, rgba(0,0,0,.5)) !important; } }
+    .pcard-icon { background: linear-gradient(145deg, color-mix(in srgb, var(--sky) 22%, var(--surface2)), color-mix(in srgb, var(--indigo) 14%, var(--surface2))) !important; border-color: color-mix(in srgb, var(--sky) 30%, var(--border)) !important; }
+
+    /* Stats: ring glows softly in its own colour */
+    .page[data-sec="stats"] .card:first-of-type > div:first-child svg:first-child { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--green) 38%, transparent)); }
+    .page[data-sec="stats"] .card:first-of-type { background: radial-gradient(70% 120% at 0% 0%, color-mix(in srgb, var(--green) ${dark ? 14 : 10}%, transparent), transparent 65%), linear-gradient(180deg, var(--surface), var(--surface)) !important; }
+    /* Merit: gold-lit podium */
+    .page[data-sec="merit"] .card:first-of-type, .page[data-sec="merit"] [class="card"] { }
+    .page[data-sec="merit"] .tbl { background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 5%, var(--surface)), var(--surface)); }
+    /* Entry: focus card gets an indigo-lit edge */
+    .page[data-sec="entry"] input:focus { border-color: var(--indigo) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--indigo) 22%, transparent) !important; }
+
+    button[class]:not(.seg-btn):not(.chip):not(.dock-btn) { }
+    .btn-primary-glow { box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 8px 18px -8px color-mix(in srgb, var(--sky3) 80%, transparent) !important; }
+    .appbar { border-bottom: 1px solid color-mix(in srgb, var(--text) 9%, transparent) !important; box-shadow: 0 8px 24px -18px rgba(0,0,0,.6); }
+    .dock-ind::after { box-shadow: 0 0 12px color-mix(in srgb, var(--sky) 70%, transparent); }
+    .seg { box-shadow: 0 1px 2px rgba(0,0,0,.2) inset; }
+    .seg-thumb { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 6%), var(--surface)); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
     /* ── Motion & interaction layer ── */
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes sheetIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -442,7 +499,7 @@ const EduGradeLogo = ({ size = 44, style = {} }) => (
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
 const Card = ({ children, style = {}, animate, glass, id }) => (
-  <div id={id} style={{
+  <div id={id} className="card" style={{
     background: glass ? "color-mix(in srgb, var(--surface) 88%, transparent)" : "var(--surface)",
     border: "1px solid var(--border)",
     borderRadius: 14,
@@ -478,7 +535,7 @@ const Btn = ({ children, onClick, variant = "primary", style = {}, disabled, loa
     primary: {
       background: "linear-gradient(180deg, color-mix(in srgb, var(--sky3) 86%, #fff), var(--sky3))",
       color: "#fff",
-      boxShadow: "0 1px 0 rgba(255,255,255,0.18) inset, 0 1px 2px rgba(0,0,0,0.25)",
+      boxShadow: "0 1px 0 rgba(255,255,255,0.2) inset, 0 8px 18px -8px color-mix(in srgb, var(--sky3) 80%, transparent)",
     },
     secondary: {
       background: "var(--surface2)", color: "var(--text)",
@@ -3965,7 +4022,7 @@ export default function Home() {
 
             {/* ── HOME ── */}
             {page==="home"&&(
-              <div className="page">
+              <div className="page" data-sec="home">
                 {/* Overview hero */}
                 {(()=>{
                   const totalStudents=projects.reduce((a,p)=>a+(p.students?.length||0),0);
@@ -4067,7 +4124,7 @@ export default function Home() {
 
             {/* ── SETUP ── */}
             {page==="setup"&&(
-              <div className="page">
+              <div className="page" data-sec="setup">
                 <SectionHeader label="New Project" title="New Exam" subtitle="Fill in your project details"/>
 
                 <div style={{fontSize:10,fontWeight:700,color:"var(--text2)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8,marginTop:4}}>Basic Info</div>
@@ -4203,7 +4260,7 @@ export default function Home() {
             )}
 
             {page==="app"&&(
-              <div className="page">
+              <div className="page" data-sec="entry">
                 {!activeProject?(
                   <div style={{textAlign:"center",padding:"60px 0"}}>
                     <div style={{fontSize:40,marginBottom:12}}>📋</div>
@@ -4502,7 +4559,7 @@ export default function Home() {
 
             {/* ── STATS ── */}
             {page==="summary"&&(
-              <div className="page">
+              <div className="page" data-sec="stats">
                 {!activeProject?(
                   <div style={{textAlign:"center",padding:"60px 0"}}><div style={{color:"var(--text2)",marginBottom:16}}>Select a project from Home</div><Btn onClick={()=>go("home")}>← Go Home</Btn></div>
                 ):(()=>{
@@ -4622,7 +4679,7 @@ export default function Home() {
 
             {/* ── MERIT ── */}
             {page==="settings"&&(
-              <div className="page">
+              <div className="page" data-sec="settings">
                 <SectionHeader label="Account" title="Settings" subtitle="Appearance, data and installation"/>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",alignItems:"center",gap:14}}>
@@ -4677,7 +4734,7 @@ export default function Home() {
             )}
 
             {page==="merit"&&(
-              <div className="page">
+              <div className="page" data-sec="merit">
                 {!activeProject||!sortedByRoll.length?(
                   <div style={{textAlign:"center",padding:"60px 0"}}><Card><div style={{color:"var(--text2)",textAlign:"center",fontSize:13,padding:"20px 0"}}>No students to display.</div></Card></div>
                 ):(
