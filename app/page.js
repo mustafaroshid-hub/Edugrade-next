@@ -157,6 +157,15 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     tr:hover td { background: color-mix(in srgb, var(--sky) 4%, transparent); }
 
     @keyframes up { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes spTile { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+    @keyframes spRing { from { stroke-dasharray: 0 131.9; } to { stroke-dasharray: 105.5 131.9; } }
+    @keyframes spCap { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+    @keyframes spWord { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .sp-tile { animation: spTile .35s cubic-bezier(.2,.8,.2,1) both; }
+    .sp-ring { animation: spRing .8s .2s cubic-bezier(.3,.7,.2,1) both; }
+    .sp-cap { animation: spCap .45s .6s cubic-bezier(.2,.8,.2,1) both; }
+    .sp-word { animation: spWord .45s .75s cubic-bezier(.2,.8,.2,1) both; }
+    @media (prefers-reduced-motion: reduce) { .sp-tile, .sp-ring, .sp-cap, .sp-word { animation: none !important; stroke-dasharray: 105.5 131.9; } }
     @keyframes splashFade { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
     @keyframes splashOut { from{opacity:1} to{opacity:0} }
     @keyframes toastPop { 0%{opacity:0;transform:translateX(-50%) translateY(-10px) scale(0.92);}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1);} }
@@ -511,19 +520,19 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
 };
 
 // ─── EduGrade Logo SVG Component ─────────────────────────────────────────────
-const EduGradeLogo = ({ size = 44, style = {} }) => (
+const EduGradeLogo = ({ size = 44, style = {}, animated = false }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style={style} role="img" aria-label="EduGrade">
     <defs>
-      <linearGradient id="logoGrad" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#38bdf8"/><stop offset="1" stopColor="#3b4fd8"/></linearGradient>
-      <linearGradient id="logoShine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" stopOpacity=".22"/><stop offset=".5" stopColor="#fff" stopOpacity="0"/></linearGradient>
-      <linearGradient id="logoGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fde68a"/><stop offset="1" stopColor="#f59e0b"/></linearGradient>
+      <linearGradient id="logoGrad" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#12335a"/><stop offset="1" stopColor="#071426"/></linearGradient>
     </defs>
     <rect width="64" height="64" rx="17" fill="url(#logoGrad)"/>
-    <rect width="64" height="64" rx="17" fill="url(#logoShine)"/>
-    <rect x="9" y="34" width="14" height="20" rx="3.5" fill="#fff" fillOpacity=".6"/>
-    <rect x="25" y="15" width="14" height="39" rx="3.5" fill="#fff"/>
-    <path d="M25 18.5a3.5 3.5 0 0 1 3.5-3.5h7a3.5 3.5 0 0 1 3.5 3.5V25H25z" fill="url(#logoGold)"/>
-    <rect x="41" y="42" width="14" height="12" rx="3.5" fill="#fff" fillOpacity=".42"/>
+    <rect x=".5" y=".5" width="63" height="63" rx="16.5" fill="none" stroke="#fff" strokeOpacity=".08"/>
+    <circle cx="32" cy="32" r="21" stroke="#fff" strokeOpacity=".14" strokeWidth="6"/>
+    <circle className={animated ? "sp-ring" : undefined} cx="32" cy="32" r="21" stroke="#38bdf8" strokeWidth="6" strokeLinecap="round" strokeDasharray={animated ? undefined : "105.5 131.9"} transform="rotate(-90 32 32)"/>
+    <g className={animated ? "sp-cap" : undefined}>
+      <path d="M32 22L17 29l15 7 15-7z" fill="#fff"/>
+      <path d="M23 34v5c0 2 4 4 9 4s9-2 9-4v-5l-9 4z" fill="#fff" fillOpacity=".7"/>
+    </g>
   </svg>
 );
 
@@ -1307,23 +1316,13 @@ const LogoSplash = ({ onDone }) => {
     <div style={{
       position:"fixed",inset:0,zIndex:99999,
       background:"var(--bg)",
-      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:16,
+      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:18,
       animation: out ? "splashOut 0.4s ease forwards" : "none",
     }}>
-      <div style={{
-        width:72,height:72,borderRadius:20,
-        background:"linear-gradient(135deg,#38bdf8,#0284c7)",
-        display:"flex",alignItems:"center",justifyContent:"center",
-        boxShadow:"0 8px 32px rgba(14,165,233,0.3)",
-        animation:"splashFade 0.4s ease",
-      }}>
-        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-        </svg>
-      </div>
-      <div style={{animation:"splashFade 0.4s 0.1s ease both"}}>
-        <div style={{fontWeight:800,fontSize:24,letterSpacing:"-0.03em",textAlign:"center"}}>EduGrade</div>
-        <div style={{fontSize:11,color:"var(--text2)",textAlign:"center",letterSpacing:"0.1em",marginTop:2}}>STUDENT RESULT MANAGEMENT</div>
+      <div className="sp-tile"><EduGradeLogo size={84} animated /></div>
+      <div className="sp-word">
+        <div style={{fontWeight:800,fontSize:26,letterSpacing:"-0.03em",textAlign:"center"}}>EduGrade</div>
+        <div style={{fontSize:11,color:"var(--text2)",textAlign:"center",letterSpacing:"0.14em",marginTop:3}}>STUDENT RESULT MANAGEMENT</div>
       </div>
     </div>
   );
@@ -1383,21 +1382,7 @@ const AuthPage = ({ firebase, onAuth, showToast }) => {
       <div style={{ width: "100%", maxWidth: 380, animation: "up 0.35s ease", position: "relative", zIndex: 1 }}>
         <div style={{ textAlign: "center", marginBottom: 30 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
-            <div style={{
-              width: 68, height: 68, borderRadius: 18,
-              background: "linear-gradient(135deg, #38bdf8, #0284c7)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: "0 8px 28px rgba(14,165,233,0.4)",
-              animation: "pulseGlow 3s ease-in-out infinite",
-            }}>
-              <svg width="42" height="42" viewBox="0 0 52 52" fill="none">
-                <rect x="8" y="10" width="14" height="32" rx="3" fill="rgba(255,255,255,0.3)" />
-                <rect x="10" y="10" width="14" height="32" rx="3" fill="rgba(255,255,255,0.45)" />
-                <path d="M24 12h14a3 3 0 013 3v26a3 3 0 01-3 3H24V12z" fill="rgba(255,255,255,0.6)" />
-                <path d="M30 20l3 3 6-6" stroke="rgba(3,105,161,0.9)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M28 30h10M28 35h7" stroke="rgba(3,105,161,0.5)" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
+            <EduGradeLogo size={72} />
           </div>
           <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 5, letterSpacing: "-0.03em" }}>EduGrade</h1>
           <p style={{ color: "var(--text2)", fontSize: 13 }}>
@@ -2860,21 +2845,16 @@ const downloadMeritListPDF = async (project, showToast, sortMode = "roll") => {
 
   // ── Logo ──────────────────────────────────────────────────────────────────
   const logoX = 14, logoY = 10, logoSize = 16;
-  doc.setFillColor(...SKY);
-  doc.roundedRect(logoX, logoY, logoSize, logoSize, 3, 3, "F");
+  doc.setFillColor(10, 29, 54);
+  doc.roundedRect(logoX, logoY, logoSize, logoSize, 3.5, 3.5, "F");
+  const lcx = logoX + logoSize / 2, lcy = logoY + logoSize / 2;
+  doc.setDrawColor(56, 189, 248);
+  doc.setLineWidth(1.4);
+  doc.circle(lcx, lcy, 5.3, "S");
   doc.setFillColor(255, 255, 255);
-  doc.rect(logoX + 2, logoY + 2.5, 5, 10.5, "F");
-  doc.setFillColor(224, 242, 254);
-  doc.rect(logoX + 7.5, logoY + 2.5, 5.5, 10.5, "F");
-  doc.setDrawColor(...SKY_DK);
-  doc.setLineWidth(0.6);
-  doc.line(logoX + 7.2, logoY + 2.5, logoX + 7.2, logoY + 13);
-  doc.setDrawColor(...SKY_DK);
-  doc.setLineWidth(1);
-  doc.line(logoX + 8.8, logoY + 8.2, logoX + 10, logoY + 9.5);
-  doc.line(logoX + 10, logoY + 9.5, logoX + 12.2, logoY + 6.5);
-  doc.setFillColor(255, 255, 255);
-  doc.circle(logoX + 13.5, logoY + 2.5, 1.2, "F");
+  doc.lines([[3.7, 1.9], [-3.7, 1.9], [-3.7, -1.9]], lcx, lcy - 2.6, [1, 1], "F", true);
+  doc.setFillColor(190, 215, 240);
+  doc.lines([[0, 1.6], [1.5, 1.0], [1.5, -1.0], [0, -1.6]], lcx - 1.5, lcy + 0.9, [1, 1], "F", true);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
