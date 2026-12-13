@@ -115,7 +115,7 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       --yellow:   #f59e0b;
       --amber:    #f97316;
       --glow:     color-mix(in srgb, ${A.s} ${dark ? 15 : 10}%, transparent);
-      --shadow-card: ${dark ? "0 1px 0 rgba(255,255,255,0.07) inset, 0 1px 2px rgba(0,0,0,0.45), 0 20px 36px -22px rgba(0,0,0,0.85)" : "0 1px 0 rgba(255,255,255,0.9) inset, 0 1px 2px rgba(16,24,40,0.06), 0 16px 32px -20px rgba(16,24,40,0.25)"};
+      --shadow-card: ${dark ? "0 1px 2px rgba(0,0,0,0.35)" : "0 1px 2px rgba(16,24,40,0.06)"};
       --font-sans: 'Sora', sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
@@ -268,9 +268,9 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .ttot b { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .ttot .srow-bar { width: 100%; margin-top: 0; height: 3px; }
     .gchip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 4px; border-radius: 8px; font-size: 11px; font-weight: 800; color: var(--gc); background: color-mix(in srgb, var(--gc) 15%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 28%, transparent); }
-    @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .page { padding-top: 8px; }
-    .page > * { animation: rise .55s cubic-bezier(.2,.7,.2,1) backwards; }
+    .page > * { animation: rise .38s cubic-bezier(.2,.7,.2,1) backwards; }
     .page > *:nth-child(2) { animation-delay: 60ms; } .page > *:nth-child(3) { animation-delay: 120ms; }
     .page > *:nth-child(4) { animation-delay: 180ms; } .page > *:nth-child(5) { animation-delay: 240ms; }
     .page > *:nth-child(6) { animation-delay: 300ms; } .page > *:nth-child(7) { animation-delay: 360ms; }
@@ -342,19 +342,31 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .project-card:active { transform: scale(.985); }
     .auth-blob { position: fixed; border-radius: 50%; filter: blur(70px); pointer-events: none; z-index: 0; opacity: ${dark ? 0.38 : 0.3}; }
     @media (max-width: 1023px) {
-      nav.dock {
-        left: 12px !important; right: 12px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important;
-        padding: 6px !important; border-radius: 26px !important;
-        border: 1px solid color-mix(in srgb, var(--text) 10%, transparent) !important;
-        background: color-mix(in srgb, var(--surface) 66%, transparent) !important;
-        backdrop-filter: blur(22px) saturate(1.7) !important; -webkit-backdrop-filter: blur(22px) saturate(1.7) !important;
-        box-shadow: 0 1px 0 rgba(255,255,255,0.09) inset, 0 20px 40px -14px rgba(0,0,0,0.6) !important;
-      }
-      nav.dock > button { border-radius: 20px !important; }
-      .dock-btn[data-active="1"] { background: color-mix(in srgb, var(--sky) 15%, transparent) !important; }
-      .dock-btn[data-active="1"]::before { top: -6px; }
-      .fab { bottom: calc(98px + env(safe-area-inset-bottom)); }
+      nav.dock { background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; border-top: 1px solid var(--border) !important; }
+      .dock-btn[data-active="1"] { background: transparent !important; }
     }
+    /* ── Restraint layer: flat, quiet, consistent ── */
+    :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
+    .fab, .auth-blob { display: none !important; }
+    body::before { display: none; }
+    .shine::after { display: none; }
+    .appbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .appbar-avatar { background: var(--sky3); border-color: var(--border); }
+    .sync i { box-shadow: none; }
+    .hero { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: none; padding: 18px; margin-bottom: 20px; }
+    .hero::before { display: none; }
+    .hero-eyebrow { color: var(--text2); }
+    .hero h1 { font-size: 20px; letter-spacing: -.02em; margin: 5px 0 3px; }
+    .hero-stats { margin-top: 14px; padding-top: 14px; }
+    .hero-stat b { font-size: 22px; }
+    .pcard { border-radius: 14px; box-shadow: none; }
+    .pcard-icon { border-radius: 10px; background: var(--surface2); border-color: var(--border); }
+    .pcard-meta { gap: 3px 14px; }
+    .pcard-meta span + span::before { content: none; }
+    .trow::before, .srow::before { box-shadow: none; }
+    .trow[data-top="1"] { background: color-mix(in srgb, var(--rowc) 7%, transparent); }
+    @media (prefers-reduced-motion: reduce) { .page > *, .trow, .srow, .project-card, .srow-bar i, [style*="transition: width"] { animation: none !important; } }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
@@ -394,8 +406,8 @@ const Card = ({ children, style = {}, animate, glass, id }) => (
   <div id={id} style={{
     background: glass ? "color-mix(in srgb, var(--surface) 88%, transparent)" : "var(--surface)",
     border: "1px solid var(--border)",
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: 14,
+    padding: 18,
     animation: animate ? "up 0.3s ease" : "none",
     boxShadow: "var(--shadow-card)",
     backdropFilter: glass ? "blur(16px)" : "none",
@@ -412,9 +424,9 @@ const Label = ({ children }) => (
 
 const Btn = ({ children, onClick, variant = "primary", style = {}, disabled, loading, size = "md" }) => {
   const sizes = {
-    sm: { padding: "6px 13px", fontSize: 12, borderRadius: 9, minHeight: 34 },
-    md: { padding: "10px 20px", fontSize: 13.5, borderRadius: 11, minHeight: 44 },
-    lg: { padding: "14px 24px", fontSize: 14.5, borderRadius: 13, minHeight: 50 },
+    sm: { padding: "6px 12px", fontSize: 12, borderRadius: 8, minHeight: 34 },
+    md: { padding: "9px 18px", fontSize: 13.5, borderRadius: 9, minHeight: 42 },
+    lg: { padding: "13px 22px", fontSize: 14.5, borderRadius: 10, minHeight: 48 },
   };
   const base = {
     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7,
@@ -425,9 +437,8 @@ const Btn = ({ children, onClick, variant = "primary", style = {}, disabled, loa
   };
   const v = {
     primary: {
-      background: "linear-gradient(135deg, var(--sky2) 0%, var(--sky3) 100%)",
+      background: "var(--sky3)",
       color: "#fff",
-      boxShadow: "0 1px 0 rgba(255,255,255,0.28) inset, 0 1px 2px rgba(0,0,0,0.3), 0 10px 20px -8px color-mix(in srgb, var(--sky) 60%, transparent)",
     },
     secondary: {
       background: "var(--surface2)", color: "var(--text)",
@@ -539,22 +550,10 @@ const Spinner = () => (
 );
 
 const SectionHeader = ({ label, title, subtitle }) => (
-  <div style={{ marginBottom: 24 }}>
-    {label && (
-      <div style={{
-        fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase",
-        color: "var(--sky)", marginBottom: 7,
-        display: "flex", alignItems: "center", gap: 7,
-      }}>
-        <span style={{
-          display: "inline-block", width: 20, height: 2,
-          background: "linear-gradient(90deg, var(--sky), transparent)", borderRadius: 2
-        }} />
-        {label}
-      </div>
-    )}
-    {title && <h2 style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.15, marginBottom: 4, letterSpacing: "-0.02em" }}>{title}</h2>}
-    {subtitle && <p style={{ color: "var(--text2)", fontSize: 13 }}>{subtitle}</p>}
+  <div style={{ marginBottom: 18 }}>
+    {label && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text2)", marginBottom: 4 }}>{label}</div>}
+    <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, margin: 0 }}>{title}</h1>
+    {subtitle && <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 4 }}>{subtitle}</p>}
   </div>
 );
 
@@ -632,18 +631,22 @@ const DonutChart = ({ data, size = 132, thickness = 16, centerValue, centerLabel
 const GradeOverviewCard = ({ dist, total }) => {
   const keys = gradeKeysOf(dist);
   return (
-    <Card style={{ marginBottom: 14, borderRadius: 16 }}>
+    <Card style={{ marginBottom: 14, borderRadius: 14 }}>
       <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 14 }}>Grade Overview</div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
         <DonutChart data={keys.map(g => ({ label: g, value: dist[g], color: gradeColor(g) }))} centerValue={total} centerLabel="students" />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, auto)", gap: "8px 20px" }}>
-          {keys.map(g => (
-            <div key={g} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 3, background: gradeColor(g), flexShrink: 0 }} />
-              <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, minWidth: 24 }}>{g}</span>
-              <span style={{ color: "var(--text2)" }}>{dist[g]}</span>
-            </div>
-          ))}
+        <div style={{ flex: 1, minWidth: 150, display: "flex", flexDirection: "column" }}>
+          {keys.map(g => {
+            const n = dist[g]; const pc = total ? Math.round((n / total) * 100) : 0;
+            return (
+              <div key={g} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: gradeColor(g), flexShrink: 0 }} />
+                <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, width: 30 }}>{g}</span>
+                <span style={{ flex: 1, color: "var(--text2)" }}>{n} {n === 1 ? "student" : "students"}</span>
+                <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>{pc}%</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </Card>
@@ -749,6 +752,7 @@ const EmptyArt = ({ kind = "project" }) => (
   </svg>
 );
 
+const fmtGpa = (g) => { const n = parseFloat(g); return isNaN(n) ? g : n.toFixed(2); };
 const getMaxMarks = (project) => {
   if (!project) return 0;
   const n = project.subjectCount || (((project.students || [])[0] || {}).subjectResults || []).length;
@@ -814,9 +818,9 @@ const StudentList = ({ students, onOpen, onDelete, maxMarks }) => {
             <div key={s.roll} className="trow" data-fail={ok ? "0" : "1"} style={{ "--rowc": col, "--i": Math.min(idx, 10) }} onClick={() => onOpen(s)}>
               <div style={{ minWidth: 0 }}>
                 <div className="srow-name">{s.name}</div>
-                <div className="srow-meta"><span>Roll {s.roll}</span></div>
+                <div className="srow-meta"><span>Roll {s.roll}</span>{!ok && <span style={{ color: "var(--red)", fontWeight: 700 }}>Failed</span>}</div>
               </div>
-              <div className="tgpa c-r" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
+              <div className="tgpa c-r" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{fmtGpa(s.gpa)}</div>
               <div className="c-c"><GradeChip grade={s.grade} ok={ok} /></div>
               <TotalCell total={s.total} maxMarks={maxMarks} color={col} />
               <button className="srow-del" style={{ width: 32, height: 32 }} aria-label={`Remove ${s.name}`} onClick={e => { e.stopPropagation(); onDelete(s.roll); }}><IcoTrash s={15} /></button>
@@ -844,9 +848,9 @@ const MeritList = ({ students, ranks, maxMarks }) => (
           <div className="c-c">{top ? <Medal3D rank={rank} size={24} /> : <span className="rank-num">{rank}</span>}</div>
           <div style={{ minWidth: 0 }}>
             <div className="srow-name">{s.name}</div>
-            <div className="srow-meta"><span>Roll {s.roll}</span></div>
+            <div className="srow-meta"><span>Roll {s.roll}</span>{!ok && <span style={{ color: "var(--red)", fontWeight: 700 }}>Failed</span>}</div>
           </div>
-          <div className="tgpa c-r" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{s.gpa}</div>
+          <div className="tgpa c-r" style={{ color: ok ? gradeColor(s.grade) : "var(--red)" }}>{fmtGpa(s.gpa)}</div>
           <div className="c-c"><GradeChip grade={s.grade} ok={ok} /></div>
           <TotalCell total={s.total} maxMarks={maxMarks} color={col} />
         </div>
@@ -1057,7 +1061,6 @@ const ShareModal = ({ project, firebase, user, userData, showToast, onClose, onC
           <div style={{ textAlign: "center", color: "var(--text2)", fontSize: 12.5, padding: "18px 0" }}>Not shared with anyone yet</div>
         ) : list.map(em => (
           <div key={em} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 12, padding: "9px 12px", marginBottom: 7 }}>
-            <div style={{ width: 30, height: 30, borderRadius: 9, background: "linear-gradient(135deg,var(--sky),var(--indigo))", color: "#fff", fontWeight: 800, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{em[0].toUpperCase()}</div>
             <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{em}</div>
             <Btn variant="danger" size="sm" disabled={busy} onClick={() => remove(em)}>Remove</Btn>
           </div>
@@ -1701,13 +1704,12 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
             </Card>
             {subjectCount && Number(subjectCount) >= 1 && (
               <Card style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--sky)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>Subjects <span style={{opacity:0.7,textTransform:"none",letterSpacing:0}}>· drag ⠿ or use arrows to reorder</span></div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text2)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>Subjects <span style={{opacity:0.7,textTransform:"none",letterSpacing:0}}>· drag ⠿ or use arrows to reorder</span></div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }} onPointerMove={handleSetupPointerMove} onPointerUp={handleSetupPointerUp} onPointerLeave={handleSetupPointerUp}>
                   {Array(Number(subjectCount)).fill(null).map((_, i) => {
                     const ss = getSS(i);
                     return (
                       <div key={i} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", transition:"border-color 0.2s", position:"relative", overflow:"hidden", opacity: setupDragIdx===i?0.6:1 }}>
-                        <div style={{position:"absolute",top:0,left:0,width:3,height:"100%",background:"linear-gradient(180deg,var(--sky),var(--indigo))",opacity:0.6}}/>
                         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
                           <div onPointerDown={handleSetupPointerDown(i)} style={{cursor:"grab",touchAction:"none",fontSize:16,color:"var(--text3)",padding:"2px 4px",flexShrink:0,userSelect:"none"}}>⠿</div>
                           <div style={{width:22,height:22,borderRadius:7,background:"color-mix(in srgb,var(--sky) 16%,var(--surface))",color:"var(--sky)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,flexShrink:0}}>{i+1}</div>
@@ -1743,7 +1745,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
               </Card>
             )}
             <Card style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--sky)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>CA Settings</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text2)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>CA Settings</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span style={{ fontSize: 12, color: "var(--text2)", flex: 1 }}>Number of Assignments</span>
@@ -1807,7 +1809,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
                 )}
 
                 {/* Add Student Card */}
-                <Card style={{ marginBottom: 14, borderRadius: 18 }}>
+                <Card style={{ marginBottom: 14, borderRadius: 14 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 14 }}>+ Add / Update Student</div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
                     <div><Label>Student Name</Label><input placeholder="Full name" value={studentName} onChange={e => setStudentName(e.target.value)} /></div>
@@ -1871,9 +1873,9 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
                                       {l:"Exam",v:r.rawExam,c:"var(--sky)"},
                                       {l:"B",v:r.b,c:"var(--amber)"},
                                     ].map(({l,v,c})=>(
-                                      <div key={l} style={{background:`color-mix(in srgb,${c} 10%,var(--surface))`,border:`1px solid color-mix(in srgb,${c} 24%,var(--border))`,borderRadius:10,padding:"6px 4px",textAlign:"center"}}>
+                                      <div key={l} style={{padding:"2px 4px",textAlign:"left"}}>
                                         <div style={{fontSize:8.5,fontWeight:700,letterSpacing:"0.09em",textTransform:"uppercase",color:"var(--text2)",marginBottom:3}}>{l}</div>
-                                        <div style={{fontSize:12.5,fontWeight:800,color:c,fontFamily:"var(--font-mono)",lineHeight:1.1}}>{v}</div>
+                                        <div style={{fontSize:12.5,fontWeight:700,color:"var(--text)",fontFamily:"var(--font-mono)",lineHeight:1.1}}>{v}</div>
                                       </div>
                                     ))}
                                   </div>
@@ -1897,7 +1899,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
 
                 {/* Student list */}
                 {sortedByRoll.length > 0 && (
-                  <Card style={{ padding: 0, borderRadius: 18, overflow: "hidden", marginBottom: 14 }}>
+                  <Card style={{ padding: 0, borderRadius: 14, overflow: "hidden", marginBottom: 14 }}>
                     <div style={{ padding: "14px 16px 10px", fontWeight: 700, fontSize: 13, borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                       <span>Students ({sortedByRoll.length})</span>
                       <Btn variant="sky" size="sm" onClick={() => downloadAllMarksheetsZip(activeProject, showToast)}><IcoZip s={14}/> All Marksheets (ZIP)</Btn>
@@ -2159,9 +2161,6 @@ const AdminPanel = ({ firebase, showToast, onClose }) => {
             <div style={{ textAlign:"center",color:"var(--text2)",padding:"40px 0",fontSize:13 }}>{search ? "No users match" : "No users found"}</div>
           ) : filteredUsers.map(u => (
             <div key={u.id} onClick={() => setImpersonating(u)} style={{ display:"flex",alignItems:"center",gap:12,padding:"13px 15px",borderRadius:16,marginBottom:8,background:u.blocked?"color-mix(in srgb,var(--red) 5%,var(--surface2))":"var(--surface2)",border:`1px solid ${u.blocked?"color-mix(in srgb,var(--red) 22%,var(--border))":"var(--border)"}`,cursor:"pointer",transition:"opacity 0.15s" }}>
-              <div style={{ width:42,height:42,borderRadius:14,flexShrink:0,background:u.blocked?"color-mix(in srgb,var(--red) 18%,var(--surface))":"linear-gradient(135deg,#38bdf8,#0284c7)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:u.blocked?18:17,fontWeight:800,color:"#fff" }}>
-                {u.blocked ? "🚫" : (u.name||"?")[0].toUpperCase()}
-              </div>
               <div style={{ flex:1,minWidth:0 }}>
                 <div style={{ fontWeight:700,fontSize:13.5,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap" }}>
                   {u.name}
@@ -2241,7 +2240,7 @@ const Dock = ({ page, go, isAdmin, onAdminOpen }) => {
         <button onClick={onAdminOpen} style={{
           display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
           padding: "6px 4px", borderRadius: 10, border: "none", flex: 1,
-          background: "transparent", color: "var(--yellow)", transition: "all 0.18s", cursor: "pointer",
+          background: "transparent", color: "var(--text2)", transition: "all 0.18s", cursor: "pointer",
         }}>
           <IcoBolt s={18}/>
           <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.02em" }}>Admin</span>
@@ -3869,13 +3868,13 @@ export default function Home() {
       <GlobalStyle dark={dark} accent={accent} textScale={TEXT_SCALES[textSize] || 1}/>
       {toast&&<Toast msg={toast}/>}
       {undo&&!toast&&(
-        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(98px + env(safe-area-inset-bottom))",zIndex:9998,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:40,padding:"8px 8px 8px 18px",display:"flex",alignItems:"center",gap:14,fontSize:13,fontWeight:600,color:"var(--text)",boxShadow:"0 12px 40px rgba(0,0,0,0.32)",whiteSpace:"nowrap",animation:"toastPop 0.24s cubic-bezier(0.34,1.56,0.64,1)"}}>
+        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(80px + env(safe-area-inset-bottom))",zIndex:9998,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:40,padding:"8px 8px 8px 18px",display:"flex",alignItems:"center",gap:14,fontSize:13,fontWeight:600,color:"var(--text)",boxShadow:"0 12px 40px rgba(0,0,0,0.32)",whiteSpace:"nowrap",animation:"toastPop 0.24s cubic-bezier(0.34,1.56,0.64,1)"}}>
           {undo.msg}
           <button onClick={undo.fn} style={{border:"none",cursor:"pointer",background:"var(--sky)",color:"#fff",fontWeight:800,fontSize:12.5,padding:"7px 16px",borderRadius:30,fontFamily:"inherit"}}>Undo</button>
         </div>
       )}
       {!online&&(
-        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(94px + env(safe-area-inset-bottom))",zIndex:1500,background:"color-mix(in srgb,var(--yellow) 16%,var(--surface))",border:"1px solid color-mix(in srgb,var(--yellow) 40%,var(--border))",color:"var(--yellow)",padding:"7px 16px",borderRadius:30,fontSize:11.5,fontWeight:700,whiteSpace:"nowrap",boxShadow:"0 8px 24px rgba(0,0,0,0.3)",animation:"fadeIn 0.25s ease",display:"flex",alignItems:"center",gap:7}}><IcoWifiOff s={14}/> Offline · changes sync when you're back</div>
+        <div style={{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(78px + env(safe-area-inset-bottom))",zIndex:1500,background:"color-mix(in srgb,var(--yellow) 16%,var(--surface))",border:"1px solid color-mix(in srgb,var(--yellow) 40%,var(--border))",color:"var(--yellow)",padding:"7px 16px",borderRadius:30,fontSize:11.5,fontWeight:700,whiteSpace:"nowrap",boxShadow:"0 8px 24px rgba(0,0,0,0.3)",animation:"fadeIn 0.25s ease",display:"flex",alignItems:"center",gap:7}}><IcoWifiOff s={14}/> Offline · changes sync when you're back</div>
       )}
       {splash&&<LogoSplash onDone={()=>setSplash(false)}/>}
       {confirmModal&&(
@@ -3939,8 +3938,8 @@ export default function Home() {
 
                 {/* Projects */}
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-                  <div style={{fontWeight:700,fontSize:14,letterSpacing:"-0.01em"}}>My Projects</div>
-                  <span style={{fontSize:11.5,color:"var(--text2)"}}>{projects.length} total</span>
+                  <div style={{fontWeight:700,fontSize:14,letterSpacing:"-0.01em",display:"flex",alignItems:"center",gap:8}}>My Projects<span className="count-chip">{projects.length}</span></div>
+                  <Btn size="sm" onClick={()=>go("setup")}><IcoPlus s={14} c="#fff"/> New exam</Btn>
                 </div>
 
                 {projects.length>3&&(
@@ -4020,7 +4019,7 @@ export default function Home() {
               <div className="page">
                 <SectionHeader label="New Project" title="New Exam" subtitle="Fill in your project details"/>
 
-                <div style={{fontSize:10,fontWeight:700,color:"var(--sky)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8,marginTop:4}}>① Basic Info</div>
+                <div style={{fontSize:10,fontWeight:700,color:"var(--text2)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8,marginTop:4}}>Basic Info</div>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",flexDirection:"column",gap:12}}>
                     <div>
@@ -4052,7 +4051,7 @@ export default function Home() {
 
                 {subjectCount&&Number(subjectCount)>=1&&(
                   <div>
-                    <div style={{fontSize:10,fontWeight:700,color:"var(--sky)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8}}>② Subjects <span style={{opacity:0.7,textTransform:"none",letterSpacing:0}}>· drag ⠿ or use arrows to reorder</span></div>
+                    <div style={{fontSize:10,fontWeight:700,color:"var(--text2)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8}}>Subjects <span style={{opacity:0.7,textTransform:"none",letterSpacing:0}}>· drag ⠿ or use arrows to reorder</span></div>
                     <Card style={{marginBottom:14}}>
                       <div style={{display:"flex",flexDirection:"column",gap:10}} onPointerMove={handleSetupPointerMove} onPointerUp={handleSetupPointerUp} onPointerLeave={handleSetupPointerUp}>
                         {Array(Number(subjectCount)).fill(null).map((_,i)=>{
@@ -4060,7 +4059,6 @@ export default function Home() {
                           const subFull=Number(ss.caFull)+((Number(ss.examPct)||70)/100)*Number(ss.examFull||100);
                           return(
                             <div key={i} style={{background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:14,padding:"14px 16px",position:"relative",overflow:"hidden",opacity:setupDragIdx===i?0.6:1}}>
-                              <div style={{position:"absolute",top:0,left:0,width:3,height:"100%",background:"linear-gradient(180deg,var(--sky),var(--indigo))",opacity:0.6}}/>
                               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
                                 <div onPointerDown={handleSetupPointerDown(i)} style={{cursor:"grab",touchAction:"none",fontSize:16,color:"var(--text3)",padding:"2px 4px",flexShrink:0,userSelect:"none"}}>⠿</div>
                                 <div style={{width:22,height:22,borderRadius:7,background:"color-mix(in srgb,var(--sky) 16%,var(--surface))",color:"var(--sky)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,flexShrink:0}}>{i+1}</div>
@@ -4097,7 +4095,7 @@ export default function Home() {
                   </div>
                 )}
 
-                <div style={{fontSize:10,fontWeight:700,color:"var(--sky)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8}}>③ CA Settings</div>
+                <div style={{fontSize:10,fontWeight:700,color:"var(--text2)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8}}>CA Settings</div>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",flexDirection:"column",gap:10}}>
                     <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -4114,7 +4112,7 @@ export default function Home() {
                   </div>
                 </Card>
 
-                <div style={{fontSize:10,fontWeight:700,color:"var(--sky)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8}}>④ Pass & Grading</div>
+                <div style={{fontSize:10,fontWeight:700,color:"var(--text2)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:8}}>Pass & Grading</div>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",flexDirection:"column",gap:12}}>
                     <div style={{display:"flex",alignItems:"center",gap:12}}>
@@ -4166,10 +4164,10 @@ export default function Home() {
                     <SectionHeader
                       label="Mark Entry"
                       title={activeProject.examName}
-                      subtitle={[activeProject.institution,activeProject.className].filter(Boolean).join(" · ")||"Entry"}
+                      subtitle={[activeProject.institution,activeProject.className].filter(Boolean).join(" · ")||"Enter student marks"}
                     />
                     <div style={{display:"flex",justifyContent:"flex-end",marginBottom:14,marginTop:-8}}>
-                      <button onClick={openReorderModal} style={{background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:10,padding:"6px 10px",fontSize:12,fontWeight:700,color:"var(--sky)",cursor:"pointer"}}>🔀 Reorder Subjects</button>
+                      <button onClick={openReorderModal} style={{background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:10,padding:"6px 10px",fontSize:12,fontWeight:700,color:"var(--sky)",cursor:"pointer"}}>Reorder subjects</button>
                     </div>
 
                     {reorderModalOpen && (
@@ -4197,7 +4195,7 @@ export default function Home() {
                     )}
 
                     {/* Add Student Card */}
-                    <Card style={{marginBottom:14,borderRadius:20}}>
+                    <Card style={{marginBottom:14,borderRadius:14}}>
                       {(()=>{
                         const rolls=new Set(activeProject.students.map(s=>String(s.roll)));
                         let nextRoll=1; while(rolls.has(String(nextRoll))) nextRoll++;
@@ -4244,6 +4242,7 @@ export default function Home() {
                           const gpFn=makeGetGP(activeProject.gradingScale||null);
                           const gradeFn=makeGetGrade(activeProject.gradingScale||null);
                           const pctLive=r.pct;
+                          const TCH=(entry.assignments||[]).some(v=>v!==""&&v!=null)||(entry.mcq!==""&&entry.mcq!=null)||(entry.cq!==""&&entry.cq!=null);
                           const grLive=gradeFn(gpFn(pctLive));
                           const examFullLive   = Number(ss.examFull??100);
                           const examOnlyPctLive = examFullLive>0 ? (r.rawExam/examFullLive)*100 : 0;
@@ -4251,7 +4250,7 @@ export default function Home() {
                           const subFull=Number(ss.caFull)+((Number(ss.examPct)||70)/100)*Number(ss.examFull||100);
 
                           return(
-                            <div key={si} style={{background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:14,overflow:"hidden"}}>
+                            <div key={si} style={{borderTop:"1px solid var(--border)",overflow:"hidden"}}>
                               {/* Subject header */}
                               <div onClick={()=>setCollapsedSubs(p=>({...p,[si]:!p[si]}))} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setCollapsedSubs(p=>({...p,[si]:!p[si]}));}}} role="button" tabIndex={0} aria-expanded={!collapsedSubs[si]} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 14px",borderBottom:collapsedSubs[si]?"none":"1px solid var(--border)",background:"var(--surface3)",cursor:"pointer",userSelect:"none"}}>
                                 <div style={{fontWeight:700,fontSize:13,display:"flex",alignItems:"center",gap:8}}>
@@ -4264,31 +4263,31 @@ export default function Home() {
                                 </div>
                                 <div style={{display:"flex",alignItems:"center",gap:8}}>
                                   <span style={{fontSize:11,color:"var(--text2)"}}>/{Math.round(subFull)}</span>
-                                  <span style={{fontWeight:800,fontSize:14,color:gradeColor(grLive),fontFamily:"var(--font-mono)"}}>{grLive}</span>
-                                  <span style={{fontWeight:700,fontSize:13,color:"var(--sky)",fontFamily:"var(--font-mono)"}}>{r.ab}</span>
-                                  <Pill color={passLive?"var(--green)":"var(--red)"}>{passLive?"P":"F"}</Pill>
+                                  {TCH&&<span style={{fontWeight:800,fontSize:14,color:gradeColor(grLive),fontFamily:"var(--font-mono)"}}>{grLive}</span>}
+                                  {TCH&&<span style={{fontWeight:700,fontSize:13,color:"var(--text)",fontFamily:"var(--font-mono)"}}>{r.ab}</span>}
+                                  {(entry.assignments||[]).some(v=>v!==""&&v!=null)||(entry.mcq!==""&&entry.mcq!=null)||(entry.cq!==""&&entry.cq!=null)?<Pill color={passLive?"var(--green)":"var(--red)"}>{passLive?"Pass":"Fail"}</Pill>:<span style={{fontSize:11,color:"var(--text3)"}}>—</span>}
                                 </div>
                               </div>
 
                               {!collapsedSubs[si]&&<div style={{padding:"10px 12px",display:"flex",flexDirection:"column",gap:7}}>
                                 {Array(na).fill(null).map((_,ai)=>(
                                   <div key={ai} style={{display:"flex",alignItems:"center",gap:10}}>
-                                    <span style={{fontSize:11,color:"#818cf8",fontWeight:600,minWidth:80}}>Assignment {ai+1}</span>
+                                    <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>Assignment {ai+1}</span>
                                     <input type="number" placeholder="0" min={0} max={aoof} value={(entry.assignments||[])[ai]??""} onChange={e=>{setSubjectEntries(prev=>prev.map((en,s)=>{if(s!==si)return en;const a=[...(en.assignments||[])];a[ai]=clampMark(e.target.value,aoof);return{...en,assignments:a};}));}} style={{flex:1,textAlign:"center"}}/>
                                     <span style={{fontSize:11,color:"var(--text3)",minWidth:28}}>/{aoof}</span>
                                   </div>
                                 ))}
                                 <div style={{display:"flex",alignItems:"center",gap:10}}>
-                                  <span style={{fontSize:11.5,color:"var(--sky)",fontWeight:600,minWidth:90}}>MCQ / Oral</span>
+                                  <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>MCQ / Oral</span>
                                   <input type="number" placeholder="0" min={0} value={entry.mcq??""} onChange={e=>setSubjectEntries(prev=>prev.map((en,s)=>s===si?{...en,mcq:clampMark(e.target.value,ss.examFull||100)}:en))} style={{flex:1,textAlign:"center"}}/>
                                   <span style={{fontSize:11,color:"var(--text3)",minWidth:28}}>/{ss.examFull||100}</span>
                                 </div>
                                 <div style={{display:"flex",alignItems:"center",gap:10}}>
-                                  <span style={{fontSize:11.5,color:"var(--amber)",fontWeight:600,minWidth:90}}>CQ / Written</span>
+                                  <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>CQ / Written</span>
                                   <input type="number" placeholder="0" min={0} value={entry.cq??""} onChange={e=>setSubjectEntries(prev=>prev.map((en,s)=>s===si?{...en,cq:clampMark(e.target.value,ss.examFull||100)}:en))} style={{flex:1,textAlign:"center"}}/>
                                   <span style={{fontSize:11,color:"var(--text3)",minWidth:28}}>/{ss.examFull||100}</span>
                                 </div>
-                                <div style={{borderTop:"1px solid var(--border)",paddingTop:9,marginTop:2}}>
+                                <div style={{borderTop:"1px solid var(--border)",paddingTop:9,marginTop:2,display:TCH?"block":"none"}}>
                                   <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
                                     {[
                                       {l:"Assign",v:`${r.assignTotal}/${na*aoof}`,c:"#818cf8"},
@@ -4296,9 +4295,9 @@ export default function Home() {
                                       {l:"Exam",v:r.rawExam,c:"var(--sky)"},
                                       {l:"B",v:r.b,c:"var(--amber)"},
                                     ].map(({l,v,c})=>(
-                                      <div key={l} style={{background:`color-mix(in srgb,${c} 10%,var(--surface))`,border:`1px solid color-mix(in srgb,${c} 24%,var(--border))`,borderRadius:10,padding:"6px 4px",textAlign:"center"}}>
+                                      <div key={l} style={{padding:"2px 4px",textAlign:"left"}}>
                                         <div style={{fontSize:8.5,fontWeight:700,letterSpacing:"0.09em",textTransform:"uppercase",color:"var(--text2)",marginBottom:3}}>{l}</div>
-                                        <div style={{fontSize:12.5,fontWeight:800,color:c,fontFamily:"var(--font-mono)",lineHeight:1.1}}>{v}</div>
+                                        <div style={{fontSize:12.5,fontWeight:700,color:"var(--text)",fontFamily:"var(--font-mono)",lineHeight:1.1}}>{v}</div>
                                       </div>
                                     ))}
                                   </div>
@@ -4322,7 +4321,7 @@ export default function Home() {
                     </Card>
 
                     {/* Search */}
-                    <Card style={{marginBottom:12,borderRadius:20}}>
+                    <Card style={{marginBottom:12,borderRadius:14}}>
                       <div style={{fontWeight:700,fontSize:14,marginBottom:11,letterSpacing:"-0.01em"}}>Search Student</div>
                       <div style={{display:"flex",gap:9}}>
                         <input placeholder="Enter Roll No." value={searchRoll} onChange={e=>setSearchRoll(e.target.value)} onKeyDown={e=>e.key==="Enter"&&searchStudent()}/>
@@ -4430,7 +4429,7 @@ export default function Home() {
                     })()}
 
                     {/* All Students */}
-                    <Card style={{padding:0,borderRadius:20,overflow:"hidden"}}>
+                    <Card style={{padding:0,borderRadius:14,overflow:"hidden"}}>
                       <div style={{padding:"14px 16px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
                         <div style={{display:"flex",alignItems:"center",gap:8,fontWeight:800,fontSize:15,letterSpacing:"-0.02em",whiteSpace:"nowrap"}}>All Students<span className="count-chip">{activeProject.students.length}</span></div>
                         {activeProject.students.length>0&&<Btn variant="sky" size="sm" style={{whiteSpace:"nowrap"}} onClick={()=>downloadAllMarksheetsZip(activeProject,showToast)}><IcoZip s={14}/> Marksheets ZIP</Btn>}
@@ -4469,7 +4468,7 @@ export default function Home() {
                         ))}
                       </div>
                       <SectionHeader label="Analytics" title="Stats" subtitle={`${activeProject.examName} · ${total} students`}/>
-                      <Card style={{marginBottom:14,borderRadius:20,padding:18}}>
+                      <Card style={{marginBottom:14,borderRadius:14,padding:18}}>
                         <div style={{display:"flex",alignItems:"center",gap:18}}>
                           <ProgressRing value={Number(rate)} size={104} stroke={10}/>
                           <div style={{flex:1,minWidth:0}}>
@@ -4477,7 +4476,7 @@ export default function Home() {
                             <div style={{fontSize:28,fontWeight:800,fontFamily:"var(--font-mono)",lineHeight:1.05,color:"var(--text)"}}><AnimatedNumber value={pass}/><span style={{fontSize:15,color:"var(--text2)",fontWeight:600}}> / {total} passed</span></div>
                             <div style={{display:"flex",gap:14,marginTop:9,fontSize:12,color:"var(--text2)"}}>
                               <span>Avg GPA <b style={{color:"var(--sky)",fontFamily:"var(--font-mono)"}}>{avg}</b></span>
-                              <span>Pass rate <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{rate}%</b></span>
+                              <span>Pass rate <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{Math.round(Number(rate))}%</b></span>
                             </div>
                           </div>
                         </div>
@@ -4489,7 +4488,7 @@ export default function Home() {
 
                       <GradeOverviewCard dist={gradeDistrib} total={total}/>
 
-                      <Card style={{marginBottom:14,borderRadius:20}}>
+                      <Card style={{marginBottom:14,borderRadius:14}}>
                         <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Grade Details</div>
                         {["A+","A","A-","B","C","D","F"].map(g=>{
                           const count=gradeDistrib[g]||0;
@@ -4501,7 +4500,7 @@ export default function Home() {
                               <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
                                 <div style={{display:"flex",alignItems:"center",gap:8}}>
                                   <span style={{width:28,fontWeight:800,fontSize:12,color:c,fontFamily:"var(--font-mono)"}}>{g}</span>
-                                  <span style={{fontSize:11,color:"var(--text2)"}}>{count} students</span>
+                                  <span style={{fontSize:11,color:"var(--text2)"}}>{count} {count===1?"student":"students"}</span>
                                 </div>
                                 <div style={{display:"flex",alignItems:"center",gap:8}}>
                                   <span style={{fontSize:11,color:"var(--text2)"}}>{pct}%</span>
@@ -4520,14 +4519,14 @@ export default function Home() {
                       </Card>
 
                       {subStats.length>0&&(
-                        <Card style={{marginBottom:14,borderRadius:20}}>
+                        <Card style={{marginBottom:14,borderRadius:14}}>
                           <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Subject Averages</div>
                           <SubjectBarChart items={subStats}/>
                         </Card>
                       )}
 
                       {subStats.length>0&&(
-                        <Card style={{marginBottom:14,borderRadius:20}}>
+                        <Card style={{marginBottom:14,borderRadius:14}}>
                           <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Subject Performance</div>
                           {subStats.map((sub,i)=>(
                             <div key={i} style={{padding:"10px 12px",borderRadius:11,marginBottom:8,background:"var(--surface2)",border:"1px solid var(--border)"}}>
@@ -4576,7 +4575,7 @@ export default function Home() {
                 <SectionHeader label="Account" title="Settings" subtitle="Appearance, data and installation"/>
                 <Card style={{marginBottom:14}}>
                   <div style={{display:"flex",alignItems:"center",gap:14}}>
-                    <div style={{width:52,height:52,borderRadius:16,background:"linear-gradient(135deg,var(--sky),var(--indigo))",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:22,color:"#fff",flexShrink:0}}>
+                    <div style={{width:52,height:52,borderRadius:12,background:"var(--sky3)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:22,color:"#fff",flexShrink:0}}>
                       {(userData?.name||user?.email||"?")[0].toUpperCase()}
                     </div>
                     <div>
@@ -4645,7 +4644,7 @@ export default function Home() {
                     {tieModalOpen&&<TieBreakModal students={activeProject.students} onClose={()=>setTieModalOpen(false)} onSave={saveTieOrder} saving={saving}/>}
                     {top3.length>0&&(
                       <div style={{marginBottom:20}}>
-                        <div style={{fontSize:9.5,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",color:"var(--text2)",marginBottom:12}}>🏆 Top Performers</div>
+                        <div style={{fontSize:9.5,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",color:"var(--text2)",marginBottom:12}}>Top performers</div>
                         <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
                           {[1,0,2].map(idx=>{
                             const s=top3[idx];
@@ -4653,11 +4652,11 @@ export default function Home() {
                             const mc=medalColors[idx];
                             const isFirst=idx===0;
                             return(
-                              <div key={s.roll} className={isFirst?"shine":undefined} style={{flex:1,background:`linear-gradient(180deg,color-mix(in srgb,${mc} ${isFirst?22:13}%,var(--surface)),var(--surface) 72%)`,border:`1px solid color-mix(in srgb,${mc} 28%,var(--border))`,borderRadius:16,padding:isFirst?"20px 10px 16px":"14px 10px 14px",textAlign:"center",transform:isFirst?"translateY(-6px)":"none",boxShadow:isFirst?`0 1px 0 rgba(255,255,255,0.12) inset, 0 18px 34px -12px color-mix(in srgb,${mc} 45%,transparent)`:`0 1px 0 rgba(255,255,255,0.07) inset, 0 12px 22px -16px color-mix(in srgb,${mc} 40%,transparent)`}}>
+                              <div key={s.roll} style={{flex:1,minWidth:0,background:"var(--surface)",border:`1px solid ${isFirst?`color-mix(in srgb,${mc} 45%,var(--border))`:"var(--border)"}`,borderRadius:12,padding:isFirst?"18px 8px 14px":"14px 8px 12px",textAlign:"center"}}>
                                                                 <div style={{display:"flex",justifyContent:"center",marginBottom:8,animation:"none"}}><Medal3D rank={idx+1} size={isFirst?46:38}/></div>
                                 <div style={{fontWeight:800,fontSize:12.5,marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",letterSpacing:"-0.01em"}}>{s.name}</div>
                                 <div style={{color:"var(--text2)",fontSize:10,marginBottom:8}}>Roll: {s.roll}</div>
-                                <div style={{display:"inline-block",padding:"3px 10px",borderRadius:10,background:`color-mix(in srgb,${mc} 18%,transparent)`,color:mc,fontSize:12,fontWeight:800,fontFamily:"var(--font-mono)"}}>GPA {s.gpa}</div>
+                                <div style={{display:"inline-block",padding:"3px 8px",borderRadius:8,background:"var(--surface2)",color:"var(--text)",fontSize:11.5,fontWeight:700,fontFamily:"var(--font-mono)"}}>GPA {fmtGpa(s.gpa)}</div>
                                 <div style={{marginTop:6}}><Pill color={gradeColor(s.grade)}>{s.grade}</Pill></div>
                               </div>
                             );
@@ -4666,7 +4665,7 @@ export default function Home() {
                       </div>
                     )}
 
-                    <Card style={{padding:0,marginBottom:14,borderRadius:20,overflow:"hidden"}}>
+                    <Card style={{padding:0,marginBottom:14,borderRadius:14,overflow:"hidden"}}>
                       <MeritList students={meritTableList} ranks={meritRanks} maxMarks={getMaxMarks(activeProject)}/>
                     </Card>
                     <div style={{display:"flex",flexDirection:"column",gap:10}}>
