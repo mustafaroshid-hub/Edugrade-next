@@ -423,6 +423,9 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .dock-ind::after { box-shadow: 0 0 12px color-mix(in srgb, var(--sky) 70%, transparent); }
     .seg { box-shadow: 0 1px 2px rgba(0,0,0,.2) inset; }
     .seg-thumb { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 6%), var(--surface)); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+    .page[data-sec="stats"] > .card, .page[data-sec="stats"] > div > .card { margin-bottom: 20px !important; }
+    .page[data-sec="stats"] .kpis { margin-bottom: 20px; gap: 12px; }
+    .page[data-sec="stats"] .kpi { background: var(--surface); }
     .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .kpi { position: relative; overflow: hidden; padding: 14px 14px 12px; border-radius: 14px; border: 1px solid var(--border);
       background: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--kc) ${dark ? 16 : 10}%, transparent), transparent 65%), var(--surface);
@@ -751,7 +754,7 @@ const DonutChart = ({ data, size = 132, thickness = 16, centerValue, centerLabel
   );
 };
 
-const GradeOverviewCard = ({ dist, total }) => {
+const GradeOverviewCard = ({ dist, total, onView }) => {
   const keys = gradeKeysOf(dist);
   const [act, setAct] = useState(null);
   return (
@@ -763,11 +766,12 @@ const GradeOverviewCard = ({ dist, total }) => {
           {keys.map(g => {
             const n = dist[g]; const pc = total ? Math.round((n / total) * 100) : 0;
             return (
-              <div key={g} onMouseEnter={() => setAct(g)} onMouseLeave={() => setAct(null)} onClick={() => setAct(a => a === g ? null : g)} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, padding: "6px 0", borderBottom: "1px solid var(--border)", cursor: "pointer", opacity: act && act !== g ? 0.4 : 1, transition: "opacity .2s" }}>
+              <div key={g} onMouseEnter={() => setAct(g)} onMouseLeave={() => setAct(null)} onClick={() => onView ? onView(g) : setAct(a => a === g ? null : g)} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, padding: "8px 0", borderBottom: "1px solid var(--border)", cursor: "pointer", opacity: act && act !== g ? 0.4 : 1, transition: "opacity .2s" }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: gradeColor(g), flexShrink: 0 }} />
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, width: 30 }}>{g}</span>
-                <span style={{ flex: 1, color: "var(--text2)" }}>{n} {n === 1 ? "student" : "students"}</span>
+                <span style={{ flex: 1, color: "var(--text2)", whiteSpace: "nowrap" }}>{n} {n === 1 ? "student" : "students"}</span>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>{pc}%</span>
+                {onView && <span style={{ color: "var(--text3)", display: "inline-flex", transform: "rotate(-90deg)" }}><IcoChevron s={13} /></span>}
               </div>
             );
           })}
@@ -3471,6 +3475,7 @@ export default function Home() {
   const [toast,    setToast]    = useState("");
   const [undo,     setUndo]     = useState(null);
   const [formErr,  setFormErr]  = useState(false);
+  const [openSub,  setOpenSub]  = useState(null);
   useEffect(()=>{ if(!undo) return; const t=setTimeout(()=>setUndo(null),6000); return ()=>clearTimeout(t); },[undo]);
   const [showAdmin,setShowAdmin]= useState(false);
   const [isAccountBlocked, setIsAccountBlocked] = useState(false);
@@ -4654,8 +4659,7 @@ export default function Home() {
                   const subStats=getSubjectStats();
                   const gradeDistrib={};
                   activeProject.students.forEach(s=>{gradeDistrib[s.grade]=(gradeDistrib[s.grade]||0)+1;});
-                  const maxG=Math.max(1,...Object.values(gradeDistrib));
-                  return(
+                                    return(
                     <>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,overflowX:"auto"}}>
                         {projects.map((p,i)=>(
@@ -4684,7 +4688,7 @@ export default function Home() {
 
                       <StatKpis students={activeProject.students} maxMarks={getMaxMarks(activeProject)}/>
 
-                      <GradeOverviewCard dist={gradeDistrib} total={total}/>
+                      <GradeOverviewCard dist={gradeDistrib} total={total} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
 
                       {total>0&&(
                         <Card style={{marginBottom:14,borderRadius:14}}>
@@ -4696,79 +4700,38 @@ export default function Home() {
                         </Card>
                       )}
 
-                      <Card style={{marginBottom:14,borderRadius:14}}>
-                        <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Grade Details</div>
-                        {["A+","A","A-","B","C","D","F"].map(g=>{
-                          const count=gradeDistrib[g]||0;
-                          const pct=total>0?((count/total)*100).toFixed(0):0;
-                          const bar=maxG>0?(count/maxG)*100:0;
-                          const c=gradeColor(g);
-                          return(
-                            <div key={g} style={{marginBottom:10}}>
-                              <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
-                                <div style={{display:"flex",alignItems:"center",gap:8}}>
-                                  <span style={{width:28,fontWeight:800,fontSize:12,color:c,fontFamily:"var(--font-mono)"}}>{g}</span>
-                                  <span style={{fontSize:11,color:"var(--text2)"}}>{count} {count===1?"student":"students"}</span>
-                                </div>
-                                <div style={{display:"flex",alignItems:"center",gap:8}}>
-                                  <span style={{fontSize:11,color:"var(--text2)"}}>{pct}%</span>
-                                  {count>0&&<Btn variant="ghost" size="sm"
-                                    onClick={()=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:c})}>
-                                    View
-                                  </Btn>}
-                                </div>
-                              </div>
-                              <div style={{height:5,borderRadius:3,background:"var(--border)",overflow:"hidden"}}>
-                                <div style={{height:5,borderRadius:3,width:`${bar}%`,background:c,transition:"width 0.7s ease"}}/>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </Card>
-
                       {subStats.length>0&&(
-                        <Card style={{marginBottom:14,borderRadius:14}}>
-                          <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Subject Averages</div>
-                          <SubjectBarChart items={subStats}/>
-                        </Card>
-                      )}
-
-                      {subStats.length>0&&(
-                        <Card style={{marginBottom:14,borderRadius:14}}>
-                          <div style={{fontWeight:700,fontSize:13.5,marginBottom:14}}>Subject Performance</div>
-                          {subStats.map((sub,i)=>(
-                            <div key={i} style={{padding:"10px 12px",borderRadius:11,marginBottom:8,background:"var(--surface2)",border:"1px solid var(--border)"}}>
-                              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-                                <div style={{fontWeight:600,fontSize:12.5}}>{sub.name}</div>
-                                <div style={{display:"flex",gap:8,fontSize:11,color:"var(--text2)"}}>
-                                  <span>Avg: <b style={{color:"var(--sky)",fontFamily:"var(--font-mono)"}}>{sub.avg}%</b></span>
-                                  <span>Pass: <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{sub.passRate}%</b></span>
-                                </div>
+                        <Card style={{marginBottom:14,borderRadius:14,padding:"16px 16px 8px"}}>
+                          <div style={{fontWeight:700,fontSize:13.5,marginBottom:6}}>Subject Performance</div>
+                          {subStats.map((sub,i)=>{
+                            const avgN=Number(sub.avg), c=avgN>=60?"var(--green)":avgN>=40?"var(--yellow)":"var(--red)";
+                            const open=openSub===i, nP=sub.passedStudents.length, nF=sub.failedStudents.length;
+                            return(
+                              <div key={i} style={{borderTop:i?"1px solid var(--border)":"none"}}>
+                                <button onClick={()=>setOpenSub(open?null:i)} aria-expanded={open} style={{width:"100%",display:"block",background:"none",border:"none",color:"inherit",textAlign:"left",padding:"12px 0",cursor:"pointer",fontFamily:"inherit"}}>
+                                  <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
+                                    <span style={{flex:1,fontWeight:600,fontSize:13,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sub.name}</span>
+                                    <span style={{fontFamily:"var(--font-mono)",fontWeight:700,fontSize:13,color:c}}>{sub.avg}%</span>
+                                    <span style={{display:"inline-flex",color:"var(--text3)",transition:"transform .2s",transform:open?"none":"rotate(-90deg)"}}><IcoChevron s={14}/></span>
+                                  </div>
+                                  <div style={{height:4,borderRadius:3,background:"var(--border)",overflow:"hidden"}}>
+                                    <div style={{height:4,borderRadius:3,width:`${sub.avg}%`,background:c,transition:"width 0.7s ease"}}/>
+                                  </div>
+                                </button>
+                                <div className="acc" data-open={open?"1":"0"}><div className="acc-in">
+                                  <div style={{display:"flex",gap:14,fontSize:11.5,color:"var(--text2)",paddingBottom:10}}>
+                                    <span>Pass rate <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{sub.passRate}%</b></span>
+                                    <span>Lowest <b style={{fontFamily:"var(--font-mono)",color:"var(--text)"}}>{sub.lowest}</b></span>
+                                    <span>Highest <b style={{fontFamily:"var(--font-mono)",color:"var(--text)"}}>{sub.highest}</b></span>
+                                  </div>
+                                  <div style={{display:"flex",gap:8,paddingBottom:14}}>
+                                    <Btn variant="green" size="sm" disabled={nP===0} style={{flex:1}} onClick={()=>setStudentModal({title:`${sub.name} · Passed`,students:sub.passedStudents,color:"var(--green)"})}>Passed · {nP}</Btn>
+                                    <Btn variant="danger" size="sm" disabled={nF===0} style={{flex:1}} onClick={()=>setStudentModal({title:`${sub.name} · Failed`,students:sub.failedStudents,color:"var(--red)"})}>Failed · {nF}</Btn>
+                                  </div>
+                                </div></div>
                               </div>
-                              <div style={{height:4,borderRadius:3,background:"var(--border)",overflow:"hidden"}}>
-                                <div style={{height:4,borderRadius:3,width:`${sub.avg}%`,background:Number(sub.avg)>=60?"var(--green)":Number(sub.avg)>=40?"var(--yellow)":"var(--red)",transition:"width 0.7s ease"}}/>
-                              </div>
-                              <div style={{display:"flex",justifyContent:"space-between",fontSize:10.5,color:"var(--text3)",marginTop:4,marginBottom:10}}>
-                                <span>Lowest: {sub.lowest}</span><span>Highest: {sub.highest}</span>
-                              </div>
-                              <div style={{display:"flex",gap:8}}>
-                                <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 10px",borderRadius:9,background:"color-mix(in srgb,var(--green) 8%,var(--surface))",border:"1px solid color-mix(in srgb,var(--green) 25%,var(--border))"}}>
-                                  <span style={{fontSize:11,color:"var(--text2)"}}>Passed: <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{sub.passedStudents.length}</b></span>
-                                  {sub.passedStudents.length>0&&<Btn variant="ghost" size="sm"
-                                    onClick={()=>setStudentModal({title:`${sub.name} · Passed`,students:sub.passedStudents,color:"var(--green)"})}>
-                                    View
-                                  </Btn>}
-                                </div>
-                                <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 10px",borderRadius:9,background:sub.failedStudents.length===0?"color-mix(in srgb,var(--green) 8%,var(--surface))":"color-mix(in srgb,var(--red) 8%,var(--surface))",border:`1px solid color-mix(in srgb,${sub.failedStudents.length===0?"var(--green)":"var(--red)"} 25%,var(--border))`}}>
-                                  <span style={{fontSize:11,color:"var(--text2)"}}>Failed: <b style={{color:sub.failedStudents.length===0?"var(--green)":"var(--red)",fontFamily:"var(--font-mono)"}}>{sub.failedStudents.length}</b></span>
-                                  {sub.failedStudents.length>0&&<Btn variant="ghost" size="sm"
-                                    onClick={()=>setStudentModal({title:`${sub.name} · Failed`,students:sub.failedStudents,color:"var(--red)"})}>
-                                    View
-                                  </Btn>}
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </Card>
                       )}
                     </>
