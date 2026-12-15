@@ -435,6 +435,7 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .page[data-sec="stats"] > .card, .page[data-sec="stats"] > div > .card { margin-bottom: 20px !important; }
     .page[data-sec="stats"] .kpis { margin-bottom: 20px; gap: 12px; }
     .page[data-sec="stats"] .kpi { background: var(--surface); }
+    .page[data-sec="stats"] svg + div > div:last-child { border-bottom: none !important; }
     .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .kpi { position: relative; overflow: hidden; padding: 14px 14px 12px; border-radius: 14px; border: 1px solid var(--border);
       background: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--kc) ${dark ? 16 : 10}%, transparent), transparent 65%), var(--surface);
@@ -503,7 +504,7 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     [style*="position: fixed"][style*="inset: 0px"] > div { animation: sheetIn .24s cubic-bezier(.2,.8,.2,1); }
     [style*="transition: height"] { animation: barRise .7s cubic-bezier(.2,.7,.2,1) backwards; }
     .sync[data-saving="1"] i { background: var(--sky); box-shadow: none; animation: syncPulse 1s ease-in-out infinite; }
-    .appbar { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .appbar { background: color-mix(in srgb, var(--bg) 97%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     @media (max-width: 1023px) {
       nav.dock { background: color-mix(in srgb, var(--surface) 93%, transparent) !important; backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important; }
       .dock-btn[data-active="1"]::before { display: none; }
@@ -1643,7 +1644,7 @@ const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpd
       const np = {
         institution: institution.trim(), className: className.trim(),
         examName: examName.trim(), subjectCount: n,
-        subjectNames: subjectNames.filter(s => s.trim()),
+        subjectNames: Array.from({ length: n }, (_, i) => (subjectNames[i] || "").trim() || `Subject ${i + 1}`),
         numAssignments: Number(numAssignments) || 1,
         assignOutOf: Number(assignOutOf) || 20,
         passThreshold: Number(passThreshold) || 33,
@@ -3699,7 +3700,7 @@ export default function Home() {
         className:   className.trim(),
         examName:    examName.trim(),
         subjectCount:n,
-        subjectNames:subjectNames.filter(s=>s.trim()),
+        subjectNames:Array.from({length:n},(_,i)=>(subjectNames[i]||"").trim()||`Subject ${i+1}`),
         numAssignments:Number(numAssignments)||1,
         assignOutOf:   Number(assignOutOf)||20,
         passThreshold: Number(passThreshold)||33,
@@ -3937,7 +3938,8 @@ export default function Home() {
 
   const getSubjectStats=()=>{
     if(!activeProject?.students.length) return[];
-    const names=activeProject.subjectNames||Array.from({length:activeProject.subjectCount},(_,i)=>`Subject ${i+1}`);
+    const nSubs=Math.max(Number(activeProject.subjectCount)||0,(activeProject.subjectNames||[]).length,...activeProject.students.map(st=>(st.subjectResults||[]).length));
+    const names=Array.from({length:nSubs},(_,i)=>(activeProject.subjectNames||[])[i]||`Subject ${i+1}`);
     return names.map((name,i)=>{
       const withResults=activeProject.students.filter(s=>(s.subjectResults||[])[i]);
       const results=withResults.map(s=>s.subjectResults[i]);
