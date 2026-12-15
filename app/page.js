@@ -774,7 +774,7 @@ const DonutChart = ({ data, size = 132, thickness = 16, centerValue, centerLabel
   );
 };
 
-const GradeOverviewCard = ({ dist, total, onView }) => {
+const GradeOverviewCard = ({ dist, total, onView, tops }) => {
   const keys = gradeKeysOf(dist);
   const [act, setAct] = useState(null);
   return (
@@ -782,16 +782,17 @@ const GradeOverviewCard = ({ dist, total, onView }) => {
       <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 14 }}>Grade Overview</div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
         <DonutChart data={keys.map(g => ({ label: g, value: dist[g], color: gradeColor(g) }))} centerValue={total} centerLabel="students" active={act} onSelect={setAct} />
-        <div style={{ flex: 1, minWidth: 150, display: "flex", flexDirection: "column" }}>
+        <div style={{ flex: 1, minWidth: 250, display: "flex", flexDirection: "column" }}>
           {keys.map(g => {
             const n = dist[g]; const pc = total ? Math.round((n / total) * 100) : 0;
             return (
-              <div key={g} onMouseEnter={() => setAct(g)} onMouseLeave={() => setAct(null)} onClick={() => onView ? onView(g) : setAct(a => a === g ? null : g)} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, padding: "8px 0", borderBottom: "1px solid var(--border)", cursor: "pointer", opacity: act && act !== g ? 0.4 : 1, transition: "opacity .2s" }}>
+              <div key={g} onMouseEnter={() => setAct(g)} onMouseLeave={() => setAct(null)} onClick={() => onView ? onView(g) : setAct(a => a === g ? null : g)} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, fontSize: 12.5, padding: "8px 0", borderBottom: "1px solid var(--border)", cursor: "pointer", opacity: act && act !== g ? 0.4 : 1, transition: "opacity .2s" }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: gradeColor(g), flexShrink: 0 }} />
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, width: 30 }}>{g}</span>
                 <span style={{ flex: 1, color: "var(--text2)", whiteSpace: "nowrap" }}>{n} {n === 1 ? "student" : "students"}</span>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>{pc}%</span>
                 {onView && <span style={{ color: "var(--text3)", display: "inline-flex", transform: "rotate(-90deg)" }}><IcoChevron s={13} /></span>}
+                {tops && tops[g] && <span style={{ flexBasis: "100%", paddingLeft: 40, marginTop: -3, fontSize: 11, color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Top · <span style={{ color: "var(--text2)" }}>{tops[g]}</span></span>}
               </div>
             );
           })}
@@ -3948,7 +3949,11 @@ export default function Home() {
       const failedStudents=withResults.filter(s=>!s.subjectResults[i].pass);
       const highest=results.length?Math.max(...results.map(r=>r.ab)):0;
       const lowest=results.length?Math.min(...results.map(r=>r.ab)):0;
-      return{name,avg:avgPct.toFixed(1),passRate:((passedStudents.length/(results.length||1))*100).toFixed(0),highest:highest.toFixed(1),lowest:lowest.toFixed(1),passedStudents,failedStudents};
+      const gradeCounts={}; results.forEach(r=>{ if(r.grade) gradeCounts[r.grade]=(gradeCounts[r.grade]||0)+1; });
+      const topAb=results.length?Math.max(...results.map(r=>r.ab)):0;
+      const topNames=withResults.filter(st=>st.subjectResults[i].ab===topAb).map(st=>st.name);
+      const full=results.length?(results[0].subFull||100):100;
+      return{name,gradeCounts,topNames,topAb,full,avg:avgPct.toFixed(1),passRate:((passedStudents.length/(results.length||1))*100).toFixed(0),highest:highest.toFixed(1),lowest:lowest.toFixed(1),passedStudents,failedStudents};
     });
   };
 
@@ -4680,7 +4685,7 @@ export default function Home() {
 
                       <StatKpis students={activeProject.students} maxMarks={getMaxMarks(activeProject)}/>
 
-                      <GradeOverviewCard dist={gradeDistrib} total={total} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
+                      <GradeOverviewCard dist={gradeDistrib} total={total} tops={Object.fromEntries(Object.keys(gradeDistrib).map(g=>{const t=[...activeProject.students.filter(s=>s.grade===g)].sort((a,b)=>(b.total||0)-(a.total||0))[0];return [g,t?`${t.name} · ${t.total}`:null];}))} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
 
                       {total>0&&(
                         <Card style={{marginBottom:14,borderRadius:14}}>
@@ -4694,7 +4699,8 @@ export default function Home() {
 
                       {subStats.length>0&&(
                         <Card style={{marginBottom:14,borderRadius:14,padding:"16px 16px 8px"}}>
-                          <div style={{fontWeight:700,fontSize:13.5,marginBottom:6}}>Subject Performance</div>
+                          <div style={{fontWeight:700,fontSize:13.5}}>Subject Performance</div>
+                          <div style={{fontSize:11,color:"var(--text2)",marginBottom:4}}>Class average of marks ÷ full marks · tap a subject for details</div>
                           {subStats.map((sub,i)=>{
                             const avgN=Number(sub.avg), c=avgN>=60?"var(--green)":avgN>=40?"var(--yellow)":"var(--red)";
                             const open=openSub===i, nP=sub.passedStudents.length, nF=sub.failedStudents.length;
@@ -4711,6 +4717,21 @@ export default function Home() {
                                   </div>
                                 </button>
                                 <div className="acc" data-open={open?"1":"0"}><div className="acc-in">
+                                  {Object.keys(sub.gradeCounts).length>0&&(
+                                    <div style={{display:"flex",flexWrap:"wrap",gap:6,paddingBottom:10}}>
+                                      {gradeKeysOf(sub.gradeCounts).map(g=>(
+                                        <span key={g} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11.5,padding:"3px 9px",borderRadius:20,background:"var(--surface2)",border:"1px solid var(--border)"}}>
+                                          <i style={{width:7,height:7,borderRadius:2,background:gradeColor(g)}}/>
+                                          <b style={{fontFamily:"var(--font-mono)"}}>{g}</b><span style={{color:"var(--text2)"}}>{sub.gradeCounts[g]}</span>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {sub.topNames.length>0&&(
+                                    <div style={{fontSize:11.5,color:"var(--text2)",paddingBottom:10}}>
+                                      Top scorer <b style={{color:"var(--text)"}}>{sub.topNames[0]}{sub.topNames.length>1?` +${sub.topNames.length-1}`:""}</b> · <span style={{fontFamily:"var(--font-mono)",color:"var(--amber)"}}>{Number(sub.topAb).toFixed(1)}/{sub.full}</span>
+                                    </div>
+                                  )}
                                   <div style={{display:"flex",gap:14,fontSize:11.5,color:"var(--text2)",paddingBottom:10}}>
                                     <span>Pass rate <b style={{color:"var(--green)",fontFamily:"var(--font-mono)"}}>{sub.passRate}%</b></span>
                                     <span>Lowest <b style={{fontFamily:"var(--font-mono)",color:"var(--text)"}}>{sub.lowest}</b></span>
