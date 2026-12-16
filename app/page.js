@@ -436,6 +436,11 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .page[data-sec="stats"] .kpis { margin-bottom: 20px; gap: 12px; }
     .page[data-sec="stats"] .kpi { background: var(--surface); }
     .page[data-sec="stats"] svg + div > div:last-child { border-bottom: none !important; }
+    .viewas { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--yellow) 40%, var(--border)); background: color-mix(in srgb, var(--yellow) 9%, var(--surface)); }
+    .viewas-k { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--yellow); }
+    .viewas-n { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bin-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 6px; padding: 11px; border-radius: 12px; border: 1px dashed var(--border); background: transparent; color: var(--text2); font-size: 12.5px; font-weight: 600; }
+    @media (hover: hover) { .bin-link:hover { color: var(--text); border-color: var(--text3); } }
     .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .kpi { position: relative; overflow: hidden; padding: 14px 14px 12px; border-radius: 14px; border: 1px solid var(--border);
       background: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--kc) ${dark ? 16 : 10}%, transparent), transparent 65%), var(--surface);
@@ -444,7 +449,7 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .kpi-l { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text2); }
     .kpi-v { font-family: var(--font-mono); font-size: 26px; font-weight: 800; line-height: 1.15; margin: 4px 0 2px; color: var(--text); }
     .kpi-v small { font-size: 13px; color: var(--text2); margin-left: 1px; }
-    .kpi-s { font-size: 11.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-s { font-size: 11.5px; color: var(--text2); line-height: 1.35; overflow-wrap: anywhere; }
     @media (min-width: 640px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
     .pfbar { display: flex; height: 8px; gap: 3px; border-radius: 6px; overflow: hidden; }
     .pfbar span { display: block; height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.2,.7,.2,1); }
@@ -792,7 +797,7 @@ const GradeOverviewCard = ({ dist, total, onView, tops }) => {
                 <span style={{ flex: 1, color: "var(--text2)", whiteSpace: "nowrap" }}>{n} {n === 1 ? "student" : "students"}</span>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>{pc}%</span>
                 {onView && <span style={{ color: "var(--text3)", display: "inline-flex", transform: "rotate(-90deg)" }}><IcoChevron s={13} /></span>}
-                {tops && tops[g] && <span style={{ flexBasis: "100%", paddingLeft: 40, marginTop: -3, fontSize: 11, color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Top · <span style={{ color: "var(--text2)" }}>{tops[g]}</span></span>}
+                {tops && tops[g] && <span style={{ flexBasis: "100%", paddingLeft: 40, marginTop: -3, fontSize: 11, color: "var(--text3)", }}>Top · <span style={{ color: "var(--text2)" }}>{tops[g]}</span></span>}
               </div>
             );
           })}
@@ -833,11 +838,12 @@ const StatKpis = ({ students, maxMarks }) => {
   const mid = Math.floor(sorted.length / 2);
   const median = sorted.length % 2 ? sorted[mid].p : (sorted[mid - 1].p + sorted[mid].p) / 2;
   const top = sorted[0], low = sorted[sorted.length - 1];
+  const namesAt = (p) => sorted.filter(x => Math.abs(x.p - p) < 1e-9).map(x => x.s.name).join(", ");
   const tiles = [
-    { l: "Top score", v: top.p, sub: top.s.name, c: "var(--amber)" },
+    { l: "Top score", v: top.p, sub: namesAt(top.p), c: "var(--amber)" },
     { l: "Class average", v: avg, sub: `${rows.length} students`, c: "var(--sky)" },
     { l: "Median", v: median, sub: "middle student", c: "var(--indigo)" },
-    { l: "Lowest", v: low.p, sub: low.s.name, c: "var(--red)" },
+    { l: "Lowest", v: low.p, sub: namesAt(low.p), c: "var(--red)" },
   ];
   return (
     <div className="kpis">
@@ -845,7 +851,7 @@ const StatKpis = ({ students, maxMarks }) => {
         <div key={t.l} className="kpi" style={{ "--kc": t.c }}>
           <div className="kpi-l">{t.l}</div>
           <div className="kpi-v">{t.v.toFixed(1)}<small>%</small></div>
-          <div className="kpi-s" title={t.sub}>{t.sub}</div>
+          <div className="kpi-s">{t.sub}</div>
         </div>
       ))}
     </div>
@@ -1288,6 +1294,44 @@ const ShareModal = ({ project, firebase, user, userData, showToast, onClose, onC
 };
 
 // ─── Blocked Modal ────────────────────────────────────────────────────────────
+
+// ─── Project Bin ──────────────────────────────────────────────────────────
+const BIN_DAYS = 30;
+const BinModal = ({ items, onRestore, onDelete, onEmpty, onClose }) => (
+  <div style={{ position: "fixed", inset: 0, zIndex: 4000, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+    onClick={e => e.target === e.currentTarget && onClose()}>
+    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "20px 20px 0 0", width: "100%", maxWidth: 520, maxHeight: "82vh", display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "18px 20px 12px", display: "flex", alignItems: "center", gap: 10, borderBottom: "1px solid var(--border)" }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 800, fontSize: 17 }}>Bin</div>
+          <div style={{ fontSize: 11.5, color: "var(--text2)", marginTop: 2 }}>Deleted projects are removed for good after {BIN_DAYS} days.</div>
+        </div>
+        {items.length > 0 && <Btn size="sm" variant="danger" onClick={onEmpty}>Empty bin</Btn>}
+        <button onClick={onClose} aria-label="Close" style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border)", background: "var(--surface2)", color: "var(--text2)", fontSize: 16 }}>✕</button>
+      </div>
+      <div style={{ overflowY: "auto", padding: 14 }}>
+        {items.length === 0 ? (
+          <div style={{ textAlign: "center", color: "var(--text2)", fontSize: 13, padding: "36px 0" }}>The bin is empty</div>
+        ) : items.map(p => {
+          const left = Math.max(0, Math.ceil((p.deletedAt + BIN_DAYS * 86400000 - Date.now()) / 86400000));
+          return (
+            <div key={p.id} style={{ border: "1px solid var(--border)", background: "var(--surface2)", borderRadius: 14, padding: "12px 14px", marginBottom: 9 }}>
+              <div style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.examName}</div>
+              <div style={{ fontSize: 11.5, color: "var(--text2)", margin: "3px 0 10px" }}>
+                {(p.students || []).length} students · {p.subjectCount} subjects · {left} {left === 1 ? "day" : "days"} left
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Btn size="sm" variant="green" style={{ flex: 1 }} onClick={() => onRestore(p.id)}>Restore</Btn>
+                <Btn size="sm" variant="danger" style={{ flex: 1 }} onClick={() => onDelete(p.id)}>Delete forever</Btn>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+);
+
 const BlockedModal = ({ onSignOut }) => (
   <div style={{
     position: "fixed", inset: 0, zIndex: 99999,
@@ -1445,833 +1489,10 @@ const AuthPage = ({ firebase, onAuth, showToast }) => {
 
 // ─── Admin Panel ──────────────────────────────────────────────────────────────
 // ─── Admin User Workspace (impersonation) ─────────────────────────────────────
-const AdminUserWorkspace = ({ firebase, showToast, targetUser, onBack, onUserUpdated }) => {
-  const [projects,            setProjects]            = useState([]);
-  const [loading,             setLoading]             = useState(true);
-  const [page,                setPage]                = useState("home"); // "home" | "entry" | "setup"
-  const [activeProjectIndex,  setActiveProjectIndex]  = useState(null);
-  const [renamingProject,     setRenamingProject]     = useState(null);
-  const [renameValue,         setRenameValue]         = useState("");
-  const [confirmModal,        setConfirmModal]        = useState(null);
-  const [viewStudent,         setViewStudent]         = useState(null);
-  const [saving,              setSaving]              = useState(false);
-
-  // entry form
-  const [studentName,    setStudentName]    = useState("");
-  const [formErr, setFormErr] = useState(false);
-  const [roll,           setRoll]           = useState("");
-  const [subjectEntries, setSubjectEntries] = useState([]);
-
-  // setup form
-  const [institution,    setInstitution]    = useState("");
-  const [className,      setClassName]      = useState("");
-  const [examName,       setExamName]       = useState("");
-  const [subjectCount,   setSubjectCount]   = useState("");
-  const [subjectNames,   setSubjectNames]   = useState([]);
-  const [numAssignments, setNumAssignments] = useState(1);
-  const [assignOutOf,    setAssignOutOf]    = useState(20);
-  const [passThreshold,  setPassThreshold]  = useState(33);
-  const [subjectSettings,setSubjectSettings]= useState([]);
-
-  // subject reorder — setup form (pre-creation) drag state
-  const [setupDragIdx, setSetupDragIdx] = useState(null);
-  const setupDragStartY = useRef(0);
-
-  // subject reorder — existing project modal
-  const [reorderModalOpen, setReorderModalOpen] = useState(false);
-  const [reorderList,      setReorderList]      = useState([]); // [{origIndex, name}]
-  const [dragIdx,          setDragIdx]           = useState(null);
-  const dragStartY = useRef(0);
-
-  const uid = targetUser.id;
-
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const snap = await firebase.db.collection("users").doc(uid)
-          .collection("projects").orderBy("createdAt", "asc").get();
-        setProjects(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      } catch (e) { showToast("✗ " + e.message); }
-      setLoading(false);
-    })();
-  }, [uid]);
-
-  const activeProject = projects[activeProjectIndex] ?? null;
-
-  function freshEntries(proj) {
-    return Array(proj.subjectCount || 0).fill(null).map(() => ({
-      assignments: Array(proj.numAssignments || 1).fill(""),
-      mcq: "", cq: "",
-    }));
-  }
-
-  function calcSubject(entry, ss, proj) {
-    const caFull = Number(ss.caFull ?? 30), examFull = Number(ss.examFull ?? 100), examPct = Number(ss.examPct ?? 70);
-    const na = Number(proj.numAssignments || 1), aoof = Number(proj.assignOutOf || 20);
-    const assignTotal = (entry.assignments || []).reduce((s, v) => s + Number(v || 0), 0);
-    const ca    = Math.round(na * aoof > 0 ? (assignTotal / (na * aoof)) * caFull : 0);
-    const mcq   = Number(entry.mcq || 0), cq = Number(entry.cq || 0);
-    const rawExam = mcq + cq;
-    const b     = Math.round(rawExam * (examPct / 100) + 1e-9);
-    const ab    = ca + b;
-    const subFull = caFull + (examPct / 100) * examFull;
-    const pct   = subFull > 0 ? (ab / subFull) * 100 : 0;
-    return { ca, mcq, cq, rawExam, b, ab, subFull, pct, assignTotal, assignments: entry.assignments || [] };
-  }
-
-  function calcStudent(entries, proj) {
-    const scale = proj?.gradingScale || null;
-    const gpFn = makeGetGP(scale), gradeFn = makeGetGrade(scale);
-    const thresh = proj?.passThreshold ?? 33;
-    const ss = proj?.subjectSettings || [];
-    const subResults = entries.map((entry, i) => {
-      const s = ss[i] || { caFull: 30, examFull: 100, examPct: 70 };
-      const r = calcSubject(entry, s, proj);
-      // Exam component (MCQ+CQ, before the examPct scaling) must independently
-      // clear the pass threshold against the exam's full marks — a student
-      // can't pass a subject on CA marks alone if their raw exam score is
-      // below the threshold, even if the combined mark clears it.
-      const examFullN   = Number(s.examFull ?? 100);
-      const examOnlyPct = examFullN > 0 ? (r.rawExam / examFullN) * 100 : 0;
-      const examPassed  = examOnlyPct >= Number(thresh);
-      const overallPassed = r.pct >= Number(thresh);
-      const pass  = examPassed && overallPassed;
-      const gp    = pass ? gpFn(r.pct) : 0;
-      const grade = pass ? gradeFn(gp) : "F";
-      return { ...r, gp, grade, pass, examOnlyPct };
-    });
-    const total   = Math.round(subResults.reduce((s, r) => s + r.ab, 0));
-    const fail    = subResults.some(r => !r.pass);
-    const avgGP   = subResults.reduce((s, r) => s + r.gp, 0) / (subResults.length || 1);
-    const gpa     = fail ? 0 : Math.min(parseFloat(avgGP.toFixed(2)), 5);
-    const grade   = fail ? "F" : makeGetGrade(scale)(gpa);
-    return { gpa, grade, total, subResults, status: fail ? "FAIL" : "PASS" };
-  }
-
-  const getSS = (i) => ({ caFull: 30, examFull: 100, examPct: 70, ...(subjectSettings[i] || {}) });
-
-  // ── Subject reorder: setup form (pre-creation, plain local-state swap) ──
-  const moveSetupSubject = (idx, dir) => {
-    const target = idx + dir;
-    if (target < 0 || target >= Number(subjectCount)) return;
-    const namesArr = [...subjectNames]; const setsArr = [...subjectSettings];
-    const [nMoved] = namesArr.splice(idx, 1); namesArr.splice(target, 0, nMoved);
-    const [sMoved] = setsArr.splice(idx, 1); setsArr.splice(target, 0, sMoved);
-    setSubjectNames(namesArr); setSubjectSettings(setsArr);
-  };
-  const handleSetupPointerDown = (idx) => (e) => {
-    setSetupDragIdx(idx); setupDragStartY.current = e.clientY;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const handleSetupPointerMove = (e) => {
-    if (setupDragIdx === null) return;
-    const deltaY = e.clientY - setupDragStartY.current;
-    const itemHeight = 150; // approx row height incl. margin
-    if (Math.abs(deltaY) >= itemHeight) {
-      const shift = deltaY > 0 ? 1 : -1;
-      const target = setupDragIdx + shift;
-      if (target >= 0 && target < Number(subjectCount)) {
-        moveSetupSubject(setupDragIdx, shift);
-        setSetupDragIdx(target); setupDragStartY.current = e.clientY;
-      }
-    }
-  };
-  const handleSetupPointerUp = () => setSetupDragIdx(null);
-
-  // ── Subject reorder: existing project (modal + Firestore transaction) ──
-  const openReorderModal = () => {
-    const full = Array.from({ length: activeProject.subjectCount || 0 }, (_, i) => ({
-      origIndex: i, name: (activeProject.subjectNames?.[i] || "").trim() || `Subject ${i + 1}`,
-    }));
-    setReorderList(full); setReorderModalOpen(true);
-  };
-  const moveReorderItem = (idx, dir) => {
-    setReorderList(prev => {
-      const target = idx + dir;
-      if (target < 0 || target >= prev.length) return prev;
-      const arr = [...prev];
-      const [moved] = arr.splice(idx, 1); arr.splice(target, 0, moved);
-      return arr;
-    });
-  };
-  const handleReorderPointerDown = (idx) => (e) => {
-    setDragIdx(idx); dragStartY.current = e.clientY;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const handleReorderPointerMove = (e) => {
-    if (dragIdx === null) return;
-    const deltaY = e.clientY - dragStartY.current;
-    const itemHeight = 56;
-    if (Math.abs(deltaY) >= itemHeight) {
-      const shift = deltaY > 0 ? 1 : -1;
-      const target = dragIdx + shift;
-      if (target >= 0 && target < reorderList.length) {
-        moveReorderItem(dragIdx, shift);
-        setDragIdx(target); dragStartY.current = e.clientY;
-      }
-    }
-  };
-  const handleReorderPointerUp = () => setDragIdx(null);
-  const saveReorderOrder = async () => {
-    const newOrder = reorderList.map(it => it.origIndex);
-    const newNames = reorderList.map(it => it.name);
-    setSaving(true);
-    try {
-      const result = await firebase.db.reorderSubjects(uid, activeProject.id, newOrder, newNames);
-      const pr = { ...activeProject, ...result };
-      const updated = [...projects]; updated[activeProjectIndex] = pr;
-      setProjects(updated);
-      setSubjectEntries(freshEntries(pr));
-      setViewStudent(null);
-      setReorderModalOpen(false);
-      showToast("✓ Subject order updated");
-    } catch (e) { showToast("✗ " + e.message); }
-    setSaving(false);
-  };
-
-  // ── Project CRUD ───────────────────────────────────────────────────────────────
-  const createProject = async () => {
-    if (!examName.trim() || !subjectCount) return showToast("⚠ Fill exam name and subject count");
-    const n = Number(subjectCount);
-    if (n < 1 || n > 20) return showToast("⚠ Subjects: 1–20");
-    setSaving(true);
-    try {
-      const finalSettings = Array(n).fill(null).map((_, i) => ({
-        caFull: Number(subjectSettings[i]?.caFull ?? 30),
-        examFull: Number(subjectSettings[i]?.examFull ?? 100),
-        examPct: Number(subjectSettings[i]?.examPct ?? 70),
-      }));
-      const np = {
-        institution: institution.trim(), className: className.trim(),
-        examName: examName.trim(), subjectCount: n,
-        subjectNames: Array.from({ length: n }, (_, i) => (subjectNames[i] || "").trim() || `Subject ${i + 1}`),
-        numAssignments: Number(numAssignments) || 1,
-        assignOutOf: Number(assignOutOf) || 20,
-        passThreshold: Number(passThreshold) || 33,
-        subjectSettings: finalSettings, gradingScale: null,
-        students: [], createdAt: new Date().toISOString(),
-      };
-      const ref = await firebase.db.collection("users").doc(uid).collection("projects").add(np);
-      const newP = { ...np, id: ref.id };
-      const updated = [...projects, newP];
-      setProjects(updated);
-      setActiveProjectIndex(updated.length - 1);
-      setSubjectEntries(freshEntries(newP));
-      setInstitution(""); setClassName(""); setExamName(""); setSubjectCount("");
-      setSubjectNames([]); setSubjectSettings([]); setNumAssignments(1); setAssignOutOf(20); setPassThreshold(33);
-      setPage("entry"); showToast("✓ Project created");
-    } catch (e) { showToast("✗ " + e.message); }
-    setSaving(false);
-  };
-
-  const deleteProject = (id) => {
-    setConfirmModal({ title: "Delete Project", msg: "Delete this project and ALL student data?", ok: "Delete", onOk: async () => {
-      setConfirmModal(null);
-      try {
-        await firebase.db.collection("users").doc(uid).collection("projects").doc(id).delete();
-        const updated = projects.filter(p => p.id !== id);
-        setProjects(updated);
-        if (activeProject?.id === id) { setActiveProjectIndex(null); setPage("home"); }
-        showToast("✓ Deleted");
-      } catch (e) { showToast("✗ " + e.message); }
-    }});
-  };
-
-  const renameProject = async (id, newName) => {
-    if (!newName.trim()) return showToast("⚠ Name required");
-    try {
-      await firebase.db.collection("users").doc(uid).collection("projects").doc(id).update({ examName: newName.trim() });
-      setProjects(prev => prev.map(p => p.id === id ? { ...p, examName: newName.trim() } : p));
-      setRenamingProject(null); setRenameValue(""); showToast("✓ Renamed");
-    } catch (e) { showToast("✗ " + e.message); }
-  };
-
-  // ── Student CRUD ───────────────────────────────────────────────────────────────
-  const addStudent = () => {
-    if (!activeProject) return;
-    if (!studentName.trim() || !roll.trim()) { setFormErr(true); return showToast("⚠ Name & Roll required"); }
-    const rollKey = roll.trim();
-    const existing = activeProject.students.find(s => String(s.roll) === rollKey);
-    if (existing) {
-      setConfirmModal({ title: "Update Student?", msg: `Roll ${rollKey} (${existing.name}) is already saved. Replace the saved marks with these new ones?`, ok: "Update", variant: "primary", onOk: () => commitStudent() });
-      return;
-    }
-    commitStudent();
-  };
-
-  const commitStudent = async () => {
-    if (!activeProject) return;
-    if (!studentName.trim() || !roll.trim()) { setFormErr(true); return showToast("⚠ Name & Roll required"); }
-    const { gpa, grade, total, subResults, status } = calcStudent(subjectEntries, activeProject);
-    const obj = { name: studentName.trim(), roll: roll.trim(), gpa, grade, total, status, subjectResults: subResults, finalMarks: subResults.map(r => r.ab) };
-    setSaving(true);
-    try {
-      let confirmedUpdate = true;
-      const nextStudents = await firebase.db.mutateStudents(uid, activeProject.id, (current) => {
-        const list = [...current];
-        const idx = list.findIndex(s => s.roll === obj.roll);
-        if (idx !== -1) {
-          
-          list[idx] = obj;
-        } else { list.push(obj); }
-        return list;
-      });
-      if (!confirmedUpdate) { setSaving(false); return; }
-      const pr = { ...activeProject, students: nextStudents };
-      const updated = [...projects]; updated[activeProjectIndex] = pr;
-      setProjects(updated); setViewStudent(obj);
-      setStudentName(""); setRoll(""); setSubjectEntries(freshEntries(activeProject));
-      showToast(typeof navigator!=="undefined"&&!navigator.onLine?"✓ Saved offline — will sync":"✓ Saved");
-    } catch (e) { showToast("✗ " + e.message); }
-    setSaving(false);
-  };
-
-  const deleteStudent = (rollNo) => {
-    setConfirmModal({ title: "Remove Student", msg: "Remove this student permanently?", ok: "Remove", onOk: async () => {
-      setConfirmModal(null);
-      try {
-        const nextStudents = await firebase.db.mutateStudents(uid, activeProject.id, (current) => current.filter(s => s.roll !== rollNo));
-        const pr = { ...activeProject, students: nextStudents };
-        const updated = [...projects]; updated[activeProjectIndex] = pr;
-        setProjects(updated);
-        if (viewStudent?.roll === rollNo) setViewStudent(null);
-        showToast("✓ Student removed");
-      } catch (e) { showToast("✗ " + e.message); }
-    }});
-  };
-
-  const meritRanks   = activeProject ? getMeritRank(activeProject.students) : {};
-  const sortedByRoll = activeProject ? [...activeProject.students].sort((a, b) => String(a.roll).localeCompare(String(b.roll), undefined, { numeric: true })) : [];
-
-  // ── UI ─────────────────────────────────────────────────────────────────────────
-  const [adminTab, setAdminTab] = useState("entry"); // "entry" | "stats" | "merit"
-  const [tieModalOpen, setTieModalOpen] = useState(false);
-  const saveTieOrder = async (updates) => {
-    setSaving(true);
-    try {
-      const next = await firebase.db.mutateStudents(uid, activeProject.id, (current) => current.map(s => {
-        const key = String(s.roll);
-        if (!(key in updates)) return s;
-        const copy = { ...s };
-        delete copy.tieOrder;
-        return updates[key] == null ? copy : { ...copy, tieOrder: updates[key] };
-      }));
-      const updated = [...projects]; updated[activeProjectIndex] = { ...activeProject, students: next };
-      setProjects(updated); setTieModalOpen(false); showToast("✓ Merit order updated");
-    } catch (e) { showToast("✗ " + e.message); }
-    setSaving(false);
-  };
-
-  return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 5500, background: "var(--bg)", display: "flex", flexDirection: "column", overflowY: "auto" }}>
-      {/* Admin impersonation banner */}
-      <div style={{ background: "linear-gradient(90deg,#f59e0b,#fb923c)", padding: "8px 16px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "rgba(0,0,0,0.2)", border: "none", borderRadius: 8, color: "#fff", padding: "4px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>← Users</button>
-        <div style={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#fff" }}>
-          <span style={{display:"inline-flex",verticalAlign:"-2px",marginRight:6}}><IcoEye s={14}/></span>Viewing as <span style={{ fontWeight: 800 }}>{targetUser.name || targetUser.email}</span>
-        </div>
-        {targetUser.email !== ADMIN_EMAIL && (
-          <button onClick={async () => {
-            const newBlocked = !targetUser.blocked;
-            try {
-              await firebase.db.collection("users").doc(uid).update({ blocked: newBlocked });
-              showToast(newBlocked ? "🚫 User blocked" : "✓ User unblocked");
-              onUserUpdated?.({ ...targetUser, blocked: newBlocked });
-            } catch (e) { showToast("✗ " + e.message); }
-          }} style={{ background: targetUser.blocked ? "#10b981" : "#ef4444", border: "none", borderRadius: 8, color: "#fff", padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-            {targetUser.blocked ? "Unblock" : "Block"}
-          </button>
-        )}
-      </div>
-
-      {confirmModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 20, padding: 24, width: "100%", maxWidth: 340, animation: "up 0.2s ease" }}>
-            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>{confirmModal.title}</div>
-            <div style={{ color: "var(--text2)", fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>{confirmModal.msg}</div>
-            <div style={{ display: "flex", gap: 10 }}>
-              <Btn variant="ghost" onClick={() => setConfirmModal(null)} style={{ flex: 1 }}>Cancel</Btn>
-              <Btn variant={confirmModal.variant || "danger"} onClick={() => { setConfirmModal(null); confirmModal.onOk(); }} style={{ flex: 1 }}>{confirmModal.ok}</Btn>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {renamingProject && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 999, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 20px" }}>
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 20, padding: 24, width: "100%", maxWidth: 380 }}>
-            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 16 }}>Rename Project</div>
-            <input autoFocus value={renameValue} onChange={e => setRenameValue(e.target.value)} onKeyDown={e => e.key === "Enter" && renameProject(renamingProject, renameValue)} placeholder="Project name" style={{ marginBottom: 14 }} />
-            <div style={{ display: "flex", gap: 10 }}>
-              <Btn variant="secondary" onClick={() => setRenamingProject(null)} style={{ flex: 1 }}>Cancel</Btn>
-              <Btn onClick={() => renameProject(renamingProject, renameValue)} style={{ flex: 1 }}>Save</Btn>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div style={{ maxWidth: 520, margin: "0 auto", padding: "0 16px 120px", width: "100%" }}>
-
-        {/* ── HOME ── */}
-        {page === "home" && (
-          <div style={{ animation: "up 0.28s ease", paddingTop: 20 }}>
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--sky)", marginBottom: 6 }}>Dashboard</div>
-              <h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", marginBottom: 2 }}>{targetUser.name || "—"}'s Projects</h1>
-              <p style={{ color: "var(--text2)", fontSize: 12 }}>{targetUser.email}</p>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>Projects ({projects.length})</div>
-              <Btn size="sm" onClick={() => setPage("setup")}>+ New</Btn>
-            </div>
-            {loading ? <Spinner /> : projects.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "48px 24px", background: "var(--surface)", border: "1.5px dashed var(--border)", borderRadius: 20 }}>
-                <div style={{ fontSize: 40, marginBottom: 12 }}>📋</div>
-                <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>No projects yet</div>
-                <Btn onClick={() => setPage("setup")}>＋ New Project</Btn>
-              </div>
-            ) : projects.map((p, i) => {
-              const pass = p.students.filter(s => s.status === "PASS").length;
-              const passRate = p.students.length ? ((pass / p.students.length) * 100).toFixed(0) : 0;
-              const accent = ["#38bdf8","#a78bfa","#34d399","#fb923c","#f472b6","#facc15"][i % 6];
-              return (
-                <div key={p.id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderLeft: `3px solid ${accent}`, borderRadius: 16, marginBottom: 9, overflow: "hidden" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px" }}>
-                    <div style={{ width: 46, height: 46, borderRadius: 14, flexShrink: 0, background: `color-mix(in srgb,${accent} 12%,var(--surface2))`, border: `1px solid color-mix(in srgb,${accent} 20%,var(--border))`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <IcoDoc s={22} c={accent} />
-                    </div>
-                    <div onClick={() => { setActiveProjectIndex(i); setSubjectEntries(freshEntries(p)); setViewStudent(null); setPage("entry"); }} style={{ flex: 1, cursor: "pointer" }}>
-                      <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 2 }}>{p.examName}</div>
-                      <div style={{ color: "var(--text2)", fontSize: 12 }}>
-                        {p.institution && <span>{p.institution}{p.className ? " · " + p.className : ""} · </span>}
-                        {p.students.length} students · {p.subjectCount} subjects
-                        {p.students.length > 0 && <span style={{ marginLeft: 8, color: "var(--green)", fontWeight: 600 }}>{passRate}% pass</span>}
-                      </div>
-                      {p.students.length > 0 && (
-                        <div style={{ height: 3, borderRadius: 2, background: "var(--border)", marginTop: 7, overflow: "hidden" }}>
-                          <div style={{ height: 3, borderRadius: 2, background: "var(--green)", width: `${passRate}%`, transition: "width 0.8s ease" }} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", borderTop: "1px solid var(--border)" }}>
-                    {[
-                      { icon: <IcoPencil s={14}/>, label: "Rename", action: () => { setRenamingProject(p.id); setRenameValue(p.examName); } },
-                      { icon: <IcoTrash s={14}/>, label: "Delete", action: () => deleteProject(p.id), danger: true },
-                    ].map(({ icon, label, action, danger }) => (
-                      <button key={label} onClick={e => { e.stopPropagation(); action(); }} style={{ flex: 1, padding: "8px 2px", border: "none", background: "transparent", color: danger ? "var(--red)" : "var(--text2)", fontSize: 10.5, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, borderRight: label !== "Delete" ? "1px solid var(--border)" : undefined }}>
-                        <span style={{ display: "flex" }}>{icon}</span><span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ── SETUP ── */}
-        {page === "setup" && (
-          <div style={{ animation: "up 0.28s ease", paddingTop: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-              <button onClick={() => setPage("home")} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "var(--text2)", cursor: "pointer" }}>← Back</button>
-              <h2 style={{ fontWeight: 800, fontSize: 18, letterSpacing: "-0.02em" }}>New Project</h2>
-            </div>
-            <Card style={{ marginBottom: 14 }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div><Label>Exam / Project Name ✱</Label><input placeholder="e.g. Annual Exam 2025" value={examName} onChange={e => setExamName(e.target.value)} /></div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <div><Label>Institution</Label><input placeholder="School name" value={institution} onChange={e => setInstitution(e.target.value)} /></div>
-                  <div><Label>Class / Grade</Label><input placeholder="e.g. Class 6" value={className} onChange={e => setClassName(e.target.value)} /></div>
-                </div>
-                <div><Label>Number of Subjects ✱</Label>
-                  <input type="number" placeholder="e.g. 5" value={subjectCount} min={1} max={20} onChange={e => {
-                    setSubjectCount(e.target.value);
-                    const n = Number(e.target.value);
-                    setSubjectNames(Array(n).fill(""));
-                    setSubjectSettings(Array(n).fill(null).map(() => ({ caFull: 30, examFull: 100, examPct: 70 })));
-                  }} />
-                </div>
-              </div>
-            </Card>
-            {subjectCount && Number(subjectCount) >= 1 && (
-              <Card style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text2)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>Subjects <span style={{opacity:0.7,textTransform:"none",letterSpacing:0}}>· drag ⠿ or use arrows to reorder</span></div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }} onPointerMove={handleSetupPointerMove} onPointerUp={handleSetupPointerUp} onPointerLeave={handleSetupPointerUp}>
-                  {Array(Number(subjectCount)).fill(null).map((_, i) => {
-                    const ss = getSS(i);
-                    return (
-                      <div key={i} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", transition:"border-color 0.2s", position:"relative", overflow:"hidden", opacity: setupDragIdx===i?0.6:1 }}>
-                        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
-                          <div onPointerDown={handleSetupPointerDown(i)} style={{cursor:"grab",touchAction:"none",fontSize:16,color:"var(--text3)",padding:"2px 4px",flexShrink:0,userSelect:"none"}}>⠿</div>
-                          <div style={{width:22,height:22,borderRadius:7,background:"color-mix(in srgb,var(--sky) 16%,var(--surface))",color:"var(--sky)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,flexShrink:0}}>{i+1}</div>
-                          <input placeholder={`Subject ${i + 1} name`} value={subjectNames[i] || ""} onChange={e => { const u = [...subjectNames]; u[i] = e.target.value; setSubjectNames(u); }} style={{ margin:0 }} />
-                          <div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
-                            <button onClick={() => moveSetupSubject(i, -1)} disabled={i===0} style={{background:"var(--surface3)",border:"1px solid var(--border)",borderRadius:5,color:"var(--text2)",width:22,height:16,fontSize:9,cursor:i===0?"default":"pointer",opacity:i===0?0.35:1,lineHeight:"1"}}>▲</button>
-                            <button onClick={() => moveSetupSubject(i, 1)} disabled={i===Number(subjectCount)-1} style={{background:"var(--surface3)",border:"1px solid var(--border)",borderRadius:5,color:"var(--text2)",width:22,height:16,fontSize:9,cursor:i===Number(subjectCount)-1?"default":"pointer",opacity:i===Number(subjectCount)-1?0.35:1,lineHeight:"1"}}>▼</button>
-                          </div>
-                        </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                          <div>
-                            <div style={{ fontSize: 9.5, fontWeight: 700, color: "#818cf8", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 4 }}>CA Full</div>
-                            <input type="number" value={ss.caFull??30} min={0} onChange={e=>{ const u=[...subjectSettings]; u[i]={...(u[i]||{caFull:30,examFull:100,examPct:70}),caFull:e.target.value}; setSubjectSettings(u); }} style={{ textAlign: "center" }} />
-                          </div>
-                          <div>
-                            <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--sky)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 4 }}>Exam Full</div>
-                            <input type="number" value={ss.examFull??100} min={1} onChange={e=>{ const u=[...subjectSettings]; u[i]={...(u[i]||{caFull:30,examFull:100,examPct:70}),examFull:e.target.value}; setSubjectSettings(u); }} style={{ textAlign: "center" }} />
-                          </div>
-                          <div>
-                            <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--amber)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 4 }}>Exam %</div>
-                            <input type="number" value={ss.examPct??70} min={0} max={100} onChange={e=>{ const u=[...subjectSettings]; u[i]={...(u[i]||{caFull:30,examFull:100,examPct:70}),examPct:e.target.value}; setSubjectSettings(u); }} style={{ textAlign: "center" }} />
-                          </div>
-                        </div>
-                        <div style={{marginTop:10,fontSize:11,color:"var(--text2)",display:"flex",gap:12,flexWrap:"wrap",paddingTop:8,borderTop:"1px solid var(--border)"}}>
-                          <span>CA: <b style={{color:"#818cf8"}}>{ss.caFull??30}</b></span>
-                          <span>B: <b style={{color:"var(--amber)"}}>{((Number(ss.examPct)||70)/100*(Number(ss.examFull)||100)).toFixed(0)}</b></span>
-                          <span>Max: <b style={{color:"var(--sky)"}}>{Math.round(Number(ss.caFull??30)+((Number(ss.examPct)||70)/100)*Number(ss.examFull||100))}</b></span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-            <Card style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text2)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>CA Settings</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 12, color: "var(--text2)", flex: 1 }}>Number of Assignments</span>
-                  <input type="number" value={numAssignments} min={1} max={10} onChange={e => setNumAssignments(Math.max(1, Number(e.target.value)))} style={{ width: 70, textAlign: "center" }} />
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 12, color: "var(--text2)", flex: 1 }}>Full Marks per Assignment</span>
-                  <input type="number" value={assignOutOf} min={1} onChange={e => setAssignOutOf(Number(e.target.value))} style={{ width: 70, textAlign: "center" }} />
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 12, color: "var(--text2)", flex: 1 }}>Pass Threshold (%)</span>
-                  <input type="number" value={passThreshold} min={0} max={100} onChange={e => setPassThreshold(Number(e.target.value))} style={{ width: 70, textAlign: "center" }} />
-                </div>
-              </div>
-            </Card>
-            <Btn onClick={createProject} loading={saving} style={{ width: "100%", marginBottom: 80 }} size="lg">Create Project →</Btn>
-          </div>
-        )}
-
-        {/* ── ENTRY ── */}
-        {page === "entry" && adminTab === "entry" && (
-          <div style={{ animation: "up 0.28s ease", paddingTop: 20 }}>
-            {!activeProject ? (
-              <div style={{ textAlign: "center", padding: "60px 0" }}>
-                <div style={{ color: "var(--text2)", marginBottom: 16 }}>No project selected</div>
-                <Btn onClick={() => setPage("home")}>← Go Home</Btn>
-              </div>
-            ) : (
-              <>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-                  <button onClick={() => { setPage("home"); setViewStudent(null); }} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "var(--text2)", cursor: "pointer" }}>← Projects</button>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 800, fontSize: 15, letterSpacing: "-0.01em" }}>{activeProject.examName}</div>
-                    <div style={{ color: "var(--text2)", fontSize: 11 }}>{[activeProject.institution, activeProject.className].filter(Boolean).join(" · ") || "Mark Entry"}</div>
-                  </div>
-                  <button onClick={openReorderModal} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 10px", fontSize: 12, fontWeight: 700, color: "var(--sky)", cursor: "pointer", flexShrink: 0 }}>🔀 Reorder</button>
-                </div>
-
-                {reorderModalOpen && (
-                  <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 9999 }} onClick={() => setReorderModalOpen(false)}>
-                    <div onClick={e => e.stopPropagation()} style={{ background: "var(--surface)", borderRadius: "20px 20px 0 0", padding: 20, width: "100%", maxWidth: 480, maxHeight: "80vh", overflowY: "auto", border: "1px solid var(--border)", borderBottom: "none" }}>
-                      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>Reorder Subjects</div>
-                      <div style={{ fontSize: 11.5, color: "var(--text2)", marginBottom: 14 }}>Drag ⠿ or use the arrows. This updates the order everywhere — entry page, marksheet, and every student already saved.</div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }} onPointerMove={handleReorderPointerMove} onPointerUp={handleReorderPointerUp} onPointerLeave={handleReorderPointerUp}>
-                        {reorderList.map((item, i) => (
-                          <div key={item.origIndex} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px", opacity: dragIdx===i?0.6:1 }}>
-                            <div onPointerDown={handleReorderPointerDown(i)} style={{cursor:"grab",touchAction:"none",fontSize:16,color:"var(--text3)",userSelect:"none"}}>⠿</div>
-                            <div style={{width:20,height:20,borderRadius:6,background:"color-mix(in srgb,var(--sky) 16%,var(--surface))",color:"var(--sky)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,flexShrink:0}}>{i+1}</div>
-                            <div style={{flex:1,fontSize:13,fontWeight:600}}>{item.name}</div>
-                            <button onClick={() => moveReorderItem(i, -1)} disabled={i===0} style={{background:"var(--surface3)",border:"1px solid var(--border)",borderRadius:6,color:"var(--text2)",width:26,height:22,fontSize:11,cursor:i===0?"default":"pointer",opacity:i===0?0.35:1}}>▲</button>
-                            <button onClick={() => moveReorderItem(i, 1)} disabled={i===reorderList.length-1} style={{background:"var(--surface3)",border:"1px solid var(--border)",borderRadius:6,color:"var(--text2)",width:26,height:22,fontSize:11,cursor:i===reorderList.length-1?"default":"pointer",opacity:i===reorderList.length-1?0.35:1}}>▼</button>
-                          </div>
-                        ))}
-                      </div>
-                      <div style={{ display: "flex", gap: 10 }}>
-                        <Btn variant="secondary" onClick={() => setReorderModalOpen(false)} style={{ flex: 1 }}>Cancel</Btn>
-                        <Btn onClick={saveReorderOrder} loading={saving} style={{ flex: 1 }}>Save Order</Btn>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Add Student Card */}
-                <Card style={{ marginBottom: 14, borderRadius: 14 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 14 }}>+ Add / Update Student</div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
-                    <div><Label>Student Name</Label><input placeholder="Full name" value={studentName} className={formErr&&!studentName.trim()?"err":undefined} aria-invalid={formErr&&!studentName.trim()} onChange={e => setStudentName(e.target.value)} /></div>
-                    <div><Label>Roll No.</Label><input placeholder="Roll" value={roll} className={formErr&&!roll.trim()?"err":undefined} aria-invalid={formErr&&!roll.trim()} onChange={e => setRoll(e.target.value)} /></div>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-                    {Array(activeProject.subjectCount).fill(null).map((_, si) => {
-                      const subName = activeProject.subjectNames?.[si] || `Subject ${si + 1}`;
-                      const ss = activeProject.subjectSettings?.[si] || { caFull: 30, examFull: 100, examPct: 70 };
-                      const entry = subjectEntries[si] || { assignments: [], mcq: "", cq: "" };
-                      const na = activeProject.numAssignments || 1, aoof = activeProject.assignOutOf || 20;
-                      const r = calcSubject(entry, ss, activeProject);
-                      const gpFn = makeGetGP(activeProject.gradingScale || null);
-                      const gradeFn = makeGetGrade(activeProject.gradingScale || null);
-                      const grLive = gradeFn(gpFn(r.pct));
-                      const examFullLive   = Number(ss.examFull ?? 100);
-                      const examOnlyPctLive = examFullLive > 0 ? (r.rawExam / examFullLive) * 100 : 0;
-                      const passLive = r.pct >= (activeProject.passThreshold ?? 33) && examOnlyPctLive >= (activeProject.passThreshold ?? 33);
-                      const subFull = Number(ss.caFull) + ((Number(ss.examPct) || 70) / 100) * Number(ss.examFull || 100);
-                      return (
-                        <div key={si} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden" }}>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", borderBottom: "1px solid var(--border)", background: "var(--surface3)" }}>
-                            <div style={{ fontWeight: 700, fontSize: 13 }}>{subName}</div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <span style={{ fontSize: 11, color: "var(--text2)" }}>/{Math.round(subFull)}</span>
-                              <span style={{ fontWeight: 800, fontSize: 14, color: gradeColor(grLive), fontFamily: "var(--font-mono)" }}>{grLive}</span>
-                              <span style={{ fontWeight: 700, fontSize: 13, color: "var(--sky)", fontFamily: "var(--font-mono)" }}>{r.ab}</span>
-                              <Pill color={passLive ? "var(--green)" : "var(--red)"}>{passLive ? "P" : "F"}</Pill>
-                            </div>
-                          </div>
-                          <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
-                            {Array(na).fill(null).map((_, ai) => (
-                              <div key={ai} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                <span style={{ fontSize: 11, color: "var(--indigo)", fontWeight: 600, minWidth: 80 }}>Assignment {ai + 1}</span>
-                                <input type="number" placeholder="0" min={0} max={aoof}
-                                  value={(entry.assignments || [])[ai] ?? ""}
-                                  onChange={e => setSubjectEntries(prev => prev.map((en, s) => {
-                                    if (s !== si) return en;
-                                    const a = [...(en.assignments || [])]; a[ai] = clampMark(e.target.value, aoof);
-                                    return { ...en, assignments: a };
-                                  }))}
-                                  style={{ flex: 1, textAlign: "center" }} />
-                                <span style={{ fontSize: 11, color: "var(--text3)", minWidth: 28 }}>/{aoof}</span>
-                              </div>
-                            ))}
-                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                              <span style={{ fontSize: 11.5, color: "var(--sky)", fontWeight: 600, minWidth: 90 }}>MCQ / Oral</span>
-                              <input type="number" placeholder="0" min={0} value={entry.mcq ?? ""} onChange={e => setSubjectEntries(prev => prev.map((en, s) => s === si ? { ...en, mcq: clampMark(e.target.value, ss.examFull || 100) } : en))} style={{ flex: 1, textAlign: "center" }} />
-                              <span style={{ fontSize: 11, color: "var(--text3)", minWidth: 28 }}>/{ss.examFull || 100}</span>
-                            </div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                              <span style={{ fontSize: 11.5, color: "var(--amber)", fontWeight: 600, minWidth: 90 }}>CQ / Written</span>
-                              <input type="number" placeholder="0" min={0} value={entry.cq ?? ""} onChange={e => setSubjectEntries(prev => prev.map((en, s) => s === si ? { ...en, cq: clampMark(e.target.value, ss.examFull || 100) } : en))} style={{ flex: 1, textAlign: "center" }} />
-                              <span style={{ fontSize: 11, color: "var(--text3)", minWidth: 28 }}>/{ss.examFull || 100}</span>
-                            </div>
-                            <div style={{borderTop:"1px solid var(--border)",paddingTop:9,marginTop:2}}>
-                                  <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
-                                    {[
-                                      {l:"Assign",v:`${r.assignTotal}/${na*aoof}`,c:"#818cf8"},
-                                      {l:"CA",v:r.ca,c:"#818cf8"},
-                                      {l:"Exam",v:r.rawExam,c:"var(--sky)"},
-                                      {l:"B",v:r.b,c:"var(--amber)"},
-                                    ].map(({l,v,c})=>(
-                                      <div key={l} style={{padding:"2px 4px",textAlign:"left"}}>
-                                        <div style={{fontSize:8.5,fontWeight:700,letterSpacing:"0.09em",textTransform:"uppercase",color:"var(--text2)",marginBottom:3}}>{l}</div>
-                                        <div style={{fontSize:12.5,fontWeight:700,color:"var(--text)",fontFamily:"var(--font-mono)",lineHeight:1.1}}>{v}</div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                  <div style={{marginTop:10}}>
-                                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:5}}>
-                                      <span style={{fontSize:10.5,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",color:"var(--text2)"}}>Total <b style={{color:"var(--green)",fontFamily:"var(--font-mono)",fontSize:13,letterSpacing:0}}>{r.ab}/{Math.round(r.subFull)}</b></span>
-                                      <span style={{fontSize:13,fontWeight:800,fontFamily:"var(--font-mono)",color:(r.pct>=0&&r.pct<(activeProject.passThreshold??33))?"var(--red)":"var(--green)"}}>{r.pct.toFixed(1)}%</span>
-                                    </div>
-                                    <div style={{height:4,borderRadius:2,background:"var(--border)",overflow:"hidden"}}>
-                                      <div style={{height:4,borderRadius:2,width:`${Math.min(r.pct,100)}%`,background:(r.pct<(activeProject.passThreshold??33))?"var(--red)":"var(--green)",transition:"width 0.4s ease"}}/>
-                                    </div>
-                                  </div>
-                                </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <Btn onClick={addStudent} loading={saving} style={{ width: "100%" }} size="lg">Save Student</Btn>
-                </Card>
-
-                {/* Student list */}
-                {sortedByRoll.length > 0 && (
-                  <Card style={{ padding: 0, borderRadius: 14, overflow: "hidden", marginBottom: 14 }}>
-                    <div style={{ padding: "14px 16px 10px", fontWeight: 700, fontSize: 13, borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                      <span>Students ({sortedByRoll.length})</span>
-                      <Btn variant="sky" size="sm" onClick={() => downloadAllMarksheetsZip(activeProject, showToast)}><IcoZip s={14}/> All Marksheets (ZIP)</Btn>
-                    </div>
-                    {sortedByRoll.map(s => {
-                      const rank = meritRanks[s.roll];
-                      const isViewing = viewStudent?.roll === s.roll;
-                      return (
-                        <div key={s.roll}>
-                          <div onClick={() => setViewStudent(isViewing ? null : s)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", cursor: "pointer", background: isViewing ? "color-mix(in srgb,var(--sky) 6%,var(--surface))" : undefined, borderBottom: "1px solid var(--border)" }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-                              <div style={{ color: "var(--text2)", fontSize: 11 }}>Roll: {s.roll} · #{rank} merit</div>
-                            </div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                              <span style={{ fontWeight: 800, fontSize: 14, color: gradeColor(s.grade), fontFamily: "var(--font-mono)" }}>{s.gpa}</span>
-                              <Pill color={gradeColor(s.grade)}>{s.grade}</Pill>
-                              <Pill color={s.status === "PASS" ? "var(--green)" : "var(--red)"}>{s.status}</Pill>
-                            </div>
-                          </div>
-                          {isViewing && (
-                            <div style={{ padding: "10px 16px 14px", background: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
-                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-                                {(s.subjectResults || []).map((sr, si) => (
-                                  <div key={si} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 12px", minWidth: 90 }}>
-                                    <div style={{ fontSize: 10, color: "var(--text2)", fontWeight: 700, marginBottom: 3 }}>{activeProject.subjectNames?.[si] || `Sub ${si + 1}`}</div>
-                                    <div style={{ fontWeight: 800, fontSize: 15, color: gradeColor(sr.grade), fontFamily: "var(--font-mono)" }}>{sr.ab}</div>
-                                    <div style={{ fontSize: 10, color: "var(--text2)" }}>{sr.pct?.toFixed(1)}% · {sr.grade}</div>
-                                  </div>
-                                ))}
-                              </div>
-                              <div style={{ display: "flex", gap: 8 }}>
-                                <Btn variant="sky" size="sm" style={{ flex: 1 }} onClick={() => {
-                                  setStudentName(s.name); setRoll(s.roll);
-                                  const entries = (s.subjectResults || []).map(sr => ({
-                                    assignments: sr.assignments || Array(activeProject.numAssignments || 1).fill(""),
-                                    mcq: String(sr.mcq || ""), cq: String(sr.cq || ""),
-                                  }));
-                                  setSubjectEntries(entries);
-                                  window.scrollTo({ top: 0, behavior: "smooth" });
-                                  showToast("✏️ Loaded for editing");
-                                }}>✏️ Edit Marks</Btn>
-                                <Btn variant="danger" size="sm" style={{ flex: 1 }} onClick={() => deleteStudent(s.roll)}><IcoTrash s={14}/> Delete</Btn>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </Card>
-                )}
-              </>
-            )}
-          </div>
-        )}
-        {/* ── ADMIN STATS ── */}
-        {page === "entry" && activeProject && adminTab === "stats" && (
-          <div style={{ animation: "up 0.28s ease", paddingTop: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <button onClick={() => setPage("home")} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "var(--text2)", cursor: "pointer" }}>← Projects</button>
-              <div style={{ flex: 1, fontWeight: 800, fontSize: 15 }}>{activeProject.examName} · Stats</div>
-            </div>
-            {activeProject.students.length === 0 ? (
-              <div style={{ textAlign: "center", color: "var(--text2)", padding: "60px 0" }}>No students yet</div>
-            ) : (() => {
-              const pass = activeProject.students.filter(s => s.status === "PASS").length;
-              const fail = activeProject.students.length - pass;
-              const avgGPA = (activeProject.students.reduce((a, s) => a + s.gpa, 0) / activeProject.students.length).toFixed(2);
-              const topStudent = sortByMerit(activeProject.students)[0];
-              const gradeDist = activeProject.students.reduce((acc, s) => { acc[s.grade] = (acc[s.grade] || 0) + 1; return acc; }, {});
-              return (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                    {[
-                      { label: "Total", value: activeProject.students.length, color: "var(--sky)" },
-                      { label: "Pass", value: pass, color: "var(--green)" },
-                      { label: "Fail", value: fail, color: "var(--red)" },
-                      { label: "Avg GPA", value: avgGPA, color: "var(--indigo)" },
-                      { label: "Pass Rate", value: `${((pass/activeProject.students.length)*100).toFixed(1)}%`, color: "var(--amber)" },
-                      { label: "Top GPA", value: topStudent?.gpa, color: "var(--yellow)" },
-                    ].map(({ label, value, color }) => (
-                      <div key={label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", textAlign: "center" }}>
-                        <div style={{ fontSize: 9.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text2)", marginBottom: 4 }}>{label}</div>
-                        <div style={{ fontSize: 22, fontWeight: 800, color, fontFamily: "var(--font-mono)" }}>{value}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <GradeOverviewCard dist={gradeDist} total={activeProject.students.length} />
-                  <Card>
-                    <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>Grade Details</div>
-                    {Object.entries(gradeDist).sort().map(([g, cnt]) => (
-                      <div key={g} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                        <div style={{ width: 32, fontWeight: 800, fontSize: 13, color: gradeColor(g) }}>{g}</div>
-                        <div style={{ flex: 1, height: 8, borderRadius: 4, background: "var(--border)", overflow: "hidden" }}>
-                          <div style={{ height: 8, borderRadius: 4, background: gradeColor(g), width: `${(cnt/activeProject.students.length)*100}%`, transition: "width 0.6s ease" }}/>
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: 12, color: "var(--text2)", minWidth: 24 }}>{cnt}</div>
-                      </div>
-                    ))}
-                  </Card>
-                  {topStudent && (
-                    <Card style={{ border: "1px solid var(--yellow)", background: "color-mix(in srgb,var(--yellow) 5%,var(--surface))" }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--yellow)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 6 }}>🏆 Top Student</div>
-                      <div style={{ fontWeight: 800, fontSize: 16 }}>{topStudent.name}</div>
-                      <div style={{ color: "var(--text2)", fontSize: 12 }}>Roll: {topStudent.roll} · GPA {topStudent.gpa} · {topStudent.grade}</div>
-                    </Card>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-        )}
-
-        {/* ── ADMIN MERIT ── */}
-        {page === "entry" && activeProject && adminTab === "merit" && (
-          <div style={{ animation: "up 0.28s ease", paddingTop: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <button onClick={() => setPage("home")} style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "var(--text2)", cursor: "pointer" }}>← Projects</button>
-              <div style={{ flex: 1, fontWeight: 800, fontSize: 15 }}>{activeProject.examName} · Merit</div>
-              {getTieGroups(activeProject.students).length > 0 && (
-                <button onClick={() => setTieModalOpen(true)} style={{ background: "color-mix(in srgb,var(--amber) 10%,var(--surface))", border: "1px solid color-mix(in srgb,var(--amber) 35%,var(--border))", borderRadius: 10, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, color: "var(--amber)", cursor: "pointer", flexShrink: 0, display: "flex", alignItems: "center", gap: 6 }}><IcoScale s={13}/> Ties ({getTieGroups(activeProject.students).length})</button>
-              )}
-              {tieModalOpen && <TieBreakModal students={activeProject.students} onClose={() => setTieModalOpen(false)} onSave={saveTieOrder} saving={saving} />}
-            </div>
-            {activeProject.students.length === 0 ? (
-              <div style={{ textAlign: "center", color: "var(--text2)", padding: "60px 0" }}>No students yet</div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {sortByMerit(activeProject.students).map((s, idx) => {
-                  const rank = idx + 1;
-                  const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : null;
-                  return (
-                    <div key={s.roll} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: rank <= 3 ? `color-mix(in srgb,${gradeColor(s.grade)} 8%,var(--surface))` : "var(--surface2)", border: `1px solid ${rank <= 3 ? gradeColor(s.grade) : "var(--border)"}` }}>
-                      <div style={{ width: 32, textAlign: "center", fontWeight: 800, fontSize: medal ? 22 : 14, color: "var(--text2)", flexShrink: 0 }}>{medal || `#${rank}`}</div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-                        <div style={{ color: "var(--text2)", fontSize: 11 }}>Roll: {s.roll} · Total: {s.total}</div>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                        <span style={{ fontWeight: 800, fontSize: 16, color: gradeColor(s.grade), fontFamily: "var(--font-mono)" }}>{s.gpa}</span>
-                        <Pill color={gradeColor(s.grade)}>{s.grade}</Pill>
-                        <Pill color={s.status === "PASS" ? "var(--green)" : "var(--red)"}>{s.status}</Pill>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-      </div>
-
-      {/* Admin bottom nav (only when in entry page with a project) */}
-      {page === "entry" && activeProject && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 100, background: "var(--surface)", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-around", padding: "8px 0 calc(12px + env(safe-area-inset-bottom))" }}>
-          {[
-            { id: "entry", label: "Entry", icon: <IcoPencil s={19}/> },
-            { id: "stats",  label: "Stats",  icon: <IcoBar s={19}/> },
-            { id: "merit",  label: "Merit",  icon: <IcoTrophy s={19}/> },
-          ].map(({ id, label, icon }) => (
-            <button key={id} onClick={() => setAdminTab(id)} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "transparent", border: "none", cursor: "pointer", color: adminTab === id ? "var(--sky)" : "var(--text3)", padding: "4px 0" }}>
-              <span style={{ display: "flex" }}>{icon}</span>
-              <span style={{ fontSize: 10, fontWeight: adminTab === id ? 800 : 500 }}>{label}</span>
-              {adminTab === id && <div style={{ width: 20, height: 2, borderRadius: 1, background: "var(--sky)" }}/>}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
-// ─── Admin Panel (User List) ───────────────────────────────────────────────────
-const AdminPanel = ({ firebase, showToast, onClose }) => {
+const AdminPanel = ({ firebase, showToast, onClose, onOpenUser }) => {
   const [users,        setUsers]        = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [permError,    setPermError]    = useState(false);
-  const [impersonating,setImpersonating]= useState(null);
   const [search,       setSearch]       = useState("");
 
   useEffect(() => {
@@ -2292,22 +1513,6 @@ const AdminPanel = ({ firebase, showToast, onClose }) => {
   const filteredUsers = users.filter(u =>
     !search || u.name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase())
   );
-
-  // If impersonating a user, show full workspace
-  if (impersonating) {
-    return (
-      <AdminUserWorkspace
-        firebase={firebase}
-        showToast={showToast}
-        targetUser={impersonating}
-        onBack={() => setImpersonating(null)}
-        onUserUpdated={(updatedUser) => {
-          setImpersonating(updatedUser);
-          setUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
-        }}
-      />
-    );
-  }
 
   return (
     <div style={{ position:"fixed",inset:0,zIndex:5000,background:"rgba(0,0,0,0.65)",display:"flex",alignItems:"flex-end",justifyContent:"center",backdropFilter:"blur(8px)" }}
@@ -2353,7 +1558,7 @@ const AdminPanel = ({ firebase, showToast, onClose }) => {
           ) : filteredUsers.length === 0 ? (
             <div style={{ textAlign:"center",color:"var(--text2)",padding:"40px 0",fontSize:13 }}>{search ? "No users match" : "No users found"}</div>
           ) : filteredUsers.map(u => (
-            <div key={u.id} onClick={() => setImpersonating(u)} style={{ display:"flex",alignItems:"center",gap:12,padding:"13px 15px",borderRadius:16,marginBottom:8,background:u.blocked?"color-mix(in srgb,var(--red) 5%,var(--surface2))":"var(--surface2)",border:`1px solid ${u.blocked?"color-mix(in srgb,var(--red) 22%,var(--border))":"var(--border)"}`,cursor:"pointer",transition:"opacity 0.15s" }}>
+            <div key={u.id} onClick={() => onOpenUser && onOpenUser(u)} style={{ display:"flex",alignItems:"center",gap:12,padding:"13px 15px",borderRadius:16,marginBottom:8,background:u.blocked?"color-mix(in srgb,var(--red) 5%,var(--surface2))":"var(--surface2)",border:`1px solid ${u.blocked?"color-mix(in srgb,var(--red) 22%,var(--border))":"var(--border)"}`,cursor:"pointer",transition:"opacity 0.15s" }}>
               <div style={{ flex:1,minWidth:0 }}>
                 <div style={{ fontWeight:700,fontSize:13.5,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap" }}>
                   {u.name}
@@ -3470,6 +2675,10 @@ export default function Home() {
   const [openSub,  setOpenSub]  = useState(null);
   useEffect(()=>{ if(!undo) return; const t=setTimeout(()=>setUndo(null),6000); return ()=>clearTimeout(t); },[undo]);
   const [showAdmin,setShowAdmin]= useState(false);
+  const [viewAs,setViewAs]=useState(null);
+  const [bin,setBin]=useState([]);
+  const [binOpen,setBinOpen]=useState(false);
+  const homeSnapRef=useRef(null);
   const [isAccountBlocked, setIsAccountBlocked] = useState(false);
 
   const [user,      setUser]      = useState(null);
@@ -3537,7 +2746,12 @@ export default function Home() {
           setProjectsLoading(true);
           const projSnap=await firebase.db.collection("users").doc(u.uid)
             .collection("projects").orderBy("createdAt","asc").get();
-          const ownList=projSnap.docs.map(d=>({id:d.id,...d.data()}));
+          const ownAll=projSnap.docs.map(d=>({id:d.id,...d.data()}));
+          const ownList=ownAll.filter(p=>!p.deletedAt);
+          const binAll=ownAll.filter(p=>p.deletedAt);
+          const keepBin=binAll.filter(p=>Date.now()-p.deletedAt<BIN_DAYS*86400000);
+          binAll.filter(p=>!keepBin.includes(p)).forEach(p=>{ firebase.db.collection("users").doc(u.uid).collection("projects").doc(p.id).delete().catch(()=>{}); });
+          setBin(keepBin);
           let sharedList=[];
           try{
             const shares=await firebase.db.listSharedWithMe((u.email||"").toLowerCase());
@@ -3554,7 +2768,7 @@ export default function Home() {
           setProjectsLoading(false);
         }catch(e){ console.error(e); setProjectsLoading(false); }
       } else {
-        setProjects([]); setActiveProjectIndex(null); setUserData(null);
+        setProjects([]); setBin([]); setViewAs(null); setActiveProjectIndex(null); setUserData(null);
       }
     });
     return()=>unsub();
@@ -3584,6 +2798,7 @@ export default function Home() {
     const restore = () => { try { window.history.pushState(mkHistState(pageRef.current), ""); } catch {} };
     const closeTopOverlay = () => {
       if (confirmModal)      { setConfirmModal(null); return true; }
+      if (binOpen)           { setBinOpen(false); return true; }
       if (showAdmin)         { setShowAdmin(false); return true; }
       if (studentModal)      { setStudentModal(null); return true; }
       if (shareModal)        { setShareModal(null); return true; }
@@ -3710,8 +2925,8 @@ export default function Home() {
         students:[],
         createdAt:new Date().toISOString(),
       };
-      const ref=await firebase.db.collection("users").doc(user.uid).collection("projects").add(np);
-      const newP={...np,id:ref.id};
+      const ref=await firebase.db.collection("users").doc(dataUid).collection("projects").add(np);
+      const newP={...np,id:ref.id,...(viewAs?{ownerUid:viewAs.id}:{})};
       const updated=[...projects,newP];
       setProjects(updated);
       setActiveProjectIndex(updated.length-1);
@@ -3725,25 +2940,74 @@ export default function Home() {
     setSaving(false);
   };
 
+  // ── Admin: work inside another user's workspace with the normal UI ──
+  const dataUid = viewAs ? viewAs.id : user?.uid;
+  const projCol = () => firebase.db.collection("users").doc(dataUid).collection("projects");
+  const openUserWorkspace = async (u) => {
+    setShowAdmin(false);
+    if (!homeSnapRef.current) homeSnapRef.current = { projects, bin };
+    setViewAs(u); setActiveProjectIndex(null); setProjects([]); setBin([]); setProjectsLoading(true); go("home");
+    try {
+      const snap = await firebase.db.collection("users").doc(u.id).collection("projects").orderBy("createdAt","asc").get();
+      const all = snap.docs.map(d=>({id:d.id,...d.data(),ownerUid:u.id}));
+      setProjects(all.filter(p=>!p.deletedAt));
+      setBin(all.filter(p=>p.deletedAt&&Date.now()-p.deletedAt<BIN_DAYS*86400000));
+    } catch(e) { showToast("✗ "+e.message); }
+    setProjectsLoading(false);
+  };
+  const exitUserWorkspace = () => {
+    const h = homeSnapRef.current; homeSnapRef.current = null;
+    setViewAs(null); setActiveProjectIndex(null);
+    if (h) { setProjects(h.projects); setBin(h.bin); }
+    go("home");
+  };
+  const toggleBlockViewed = async () => {
+    if (!viewAs) return;
+    const nb = !viewAs.blocked;
+    try { await firebase.db.collection("users").doc(viewAs.id).update({ blocked: nb }); setViewAs({ ...viewAs, blocked: nb }); showToast(nb ? "✓ User blocked" : "✓ User unblocked"); }
+    catch(e) { showToast("✗ "+e.message); }
+  };
+
   const deleteProject=async(id)=>{
     if(typeof navigator !== "undefined" && !navigator.onLine) return showToast("⚠ Go online to delete a project");
-    setConfirmModal({title:"Delete Project",msg:"Delete this project and ALL student data? This cannot be undone.",ok:"Delete",onOk:async()=>{ setConfirmModal(null);
+    setConfirmModal({title:"Move to Bin",msg:`This project and its students move to the Bin. You can restore it within ${BIN_DAYS} days.`,ok:"Move to Bin",onOk:async()=>{ setConfirmModal(null);
     try{
-      await firebase.db.collection("users").doc(user.uid).collection("projects").doc(id).delete();
-      const updated=projects.filter(p=>p.id!==id);
-      setProjects(updated);
+      const deletedAt=Date.now();
+      await projCol().doc(id).update({deletedAt});
+      const moved=projects.find(p=>p.id===id);
+      setProjects(projects.filter(p=>p.id!==id));
+      if(moved) setBin(b=>[{...moved,deletedAt},...b]);
       if(activeProject?.id===id) setActiveProjectIndex(null);
-      showToast("✓ Deleted");
+      showToast("✓ Moved to Bin");
     }catch(e){ showToast("✗ "+e.message); }
     }});
-    return;
+  };
+  const restoreProject=async(id)=>{
+    try{
+      await projCol().doc(id).update({deletedAt:null});
+      const item=bin.find(p=>p.id===id);
+      setBin(b=>b.filter(p=>p.id!==id));
+      if(item){ const {deletedAt,...rest}=item; setProjects(ps=>[...ps,rest].sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")))); }
+      setActiveProjectIndex(null);
+      showToast("✓ Restored");
+    }catch(e){ showToast("✗ "+e.message); }
+  };
+  const purgeProject=(id)=>{
+    setConfirmModal({title:"Delete forever",msg:"This permanently deletes the project and ALL its student data. This cannot be undone.",ok:"Delete forever",onOk:async()=>{ setConfirmModal(null);
+      try{ await projCol().doc(id).delete(); setBin(b=>b.filter(p=>p.id!==id)); showToast("✓ Deleted forever"); }catch(e){ showToast("✗ "+e.message); }
+    }});
+  };
+  const emptyBin=()=>{
+    setConfirmModal({title:"Empty bin",msg:`Permanently delete ${bin.length} project${bin.length===1?"":"s"} and all their student data? This cannot be undone.`,ok:"Empty bin",onOk:async()=>{ setConfirmModal(null);
+      try{ await Promise.all(bin.map(p=>projCol().doc(p.id).delete())); setBin([]); showToast("✓ Bin emptied"); }catch(e){ showToast("✗ "+e.message); }
+    }});
   };
 
   const renameProject=async(id,newName)=>{
     if(typeof navigator !== "undefined" && !navigator.onLine) return showToast("⚠ Go online to rename a project");
     if(!newName.trim()) return showToast("⚠ Name required");
     try{
-      await firebase.db.collection("users").doc(user.uid).collection("projects").doc(id).update({examName:newName.trim()});
+      await projCol().doc(id).update({examName:newName.trim()});
       setProjects(prev=>prev.map(q=>q.id===id?{...q,examName:newName.trim()}:q));
       setRenamingProject(null); setRenameValue(""); showToast("✓ Renamed");
     }catch(e){ showToast("✗ "+e.message); }
@@ -4087,7 +3351,8 @@ export default function Home() {
         </div>
       )}
       {isAccountBlocked&&<BlockedModal onSignOut={signOut}/>}
-      {showAdmin&&firebase&&<AdminPanel firebase={firebase} showToast={showToast} onClose={()=>setShowAdmin(false)}/>}
+      {showAdmin&&firebase&&<AdminPanel firebase={firebase} showToast={showToast} onClose={()=>setShowAdmin(false)} onOpenUser={openUserWorkspace}/>}
+      {binOpen&&<BinModal items={bin} onRestore={restoreProject} onDelete={purgeProject} onEmpty={emptyBin} onClose={()=>setBinOpen(false)}/>}
       {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} onClose={()=>setStudentModal(null)}/>}
       {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}}/>}
 
@@ -4107,6 +3372,16 @@ export default function Home() {
                 <button className="appbar-avatar" aria-label="Account and settings" onClick={()=>go("settings")}>{(userData?.name||user?.email||"?")[0].toUpperCase()}</button>
               </div>
             </header>
+            {viewAs&&(
+              <div className="viewas">
+                <div style={{flex:1,minWidth:0}}>
+                  <div className="viewas-k">Admin · viewing workspace</div>
+                  <div className="viewas-n">{viewAs.name||viewAs.email}{viewAs.blocked&&<Pill color="var(--red)">Blocked</Pill>}</div>
+                </div>
+                {viewAs.email!==ADMIN_EMAIL&&<Btn size="sm" variant={viewAs.blocked?"green":"danger"} onClick={toggleBlockViewed}>{viewAs.blocked?"Unblock":"Block"}</Btn>}
+                <Btn size="sm" variant="secondary" onClick={exitUserWorkspace}>Exit</Btn>
+              </div>
+            )}
 
 
             {/* ── HOME ── */}
@@ -4186,13 +3461,17 @@ export default function Home() {
                       {!p.shared&&(
                         <div className="pcard-actions">
                           <button onClick={e=>{e.stopPropagation();setRenamingProject(p.id);setRenameValue(p.examName);}}><IcoPencil s={14}/> Rename</button>
-                          <button onClick={e=>{e.stopPropagation();setShareModal(p);}}><IcoUsers s={14}/> Share</button>
+                          {!viewAs&&<button onClick={e=>{e.stopPropagation();setShareModal(p);}}><IcoUsers s={14}/> Share</button>}
                           <button className="danger" onClick={e=>{e.stopPropagation();deleteProject(p.id);}}><IcoTrash s={14}/> Delete</button>
                         </div>
                       )}
                     </div>
                   );
                 })}
+
+                {!projectsLoading&&(
+                  <button className="bin-link" onClick={()=>setBinOpen(true)}><IcoTrash s={14}/> Bin{bin.length>0&&<span className="count-chip">{bin.length}</span>}</button>
+                )}
 
                 {renamingProject&&(
                   <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:999,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 20px"}}>
@@ -4685,7 +3964,7 @@ export default function Home() {
 
                       <StatKpis students={activeProject.students} maxMarks={getMaxMarks(activeProject)}/>
 
-                      <GradeOverviewCard dist={gradeDistrib} total={total} tops={Object.fromEntries(Object.keys(gradeDistrib).map(g=>{const t=[...activeProject.students.filter(s=>s.grade===g)].sort((a,b)=>(b.total||0)-(a.total||0))[0];return [g,t?`${t.name} · ${t.total}`:null];}))} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
+                      <GradeOverviewCard dist={gradeDistrib} total={total} tops={Object.fromEntries(Object.keys(gradeDistrib).map(g=>{const gs=activeProject.students.filter(s=>s.grade===g);const mx=Math.max(...gs.map(s=>s.total||0));const ts=gs.filter(s=>(s.total||0)===mx);return [g,ts.length?`${ts.map(s=>s.name).join(", ")} · ${mx}`:null];}))} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
 
                       {total>0&&(
                         <Card style={{marginBottom:14,borderRadius:14}}>
@@ -4729,7 +4008,7 @@ export default function Home() {
                                   )}
                                   {sub.topNames.length>0&&(
                                     <div style={{fontSize:11.5,color:"var(--text2)",paddingBottom:10}}>
-                                      Top scorer <b style={{color:"var(--text)"}}>{sub.topNames[0]}{sub.topNames.length>1?` +${sub.topNames.length-1}`:""}</b> · <span style={{fontFamily:"var(--font-mono)",color:"var(--amber)"}}>{Number(sub.topAb).toFixed(1)}/{sub.full}</span>
+                                      Top scorer <b style={{color:"var(--text)"}}>{sub.topNames.join(", ")}</b> · <span style={{fontFamily:"var(--font-mono)",color:"var(--amber)"}}>{Number(sub.topAb).toFixed(1)}/{sub.full}</span>
                                     </div>
                                   )}
                                   <div style={{display:"flex",gap:14,fontSize:11.5,color:"var(--text2)",paddingBottom:10}}>
