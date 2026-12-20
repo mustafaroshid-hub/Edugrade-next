@@ -1658,10 +1658,7 @@ const MARKSHEET_THEMES = {
   crimson: { label: "Crimson", accent: [159, 18, 57], strip1: [225, 29, 72], strip2: [253, 164, 175], border: [159, 18, 57], headFill: [159, 18, 57], headText: [255, 255, 255], zebra: [255, 241, 242], value: [159, 18, 57] },
   mono:    { label: "Mono",    accent: [0, 0, 0], strip1: [0, 0, 0], strip2: [150, 150, 150], border: [0, 0, 0], headFill: [230, 230, 230], headText: [0, 0, 0], zebra: [255, 255, 255], value: [0, 0, 0] },
 };
-const getMarksheetThemeKey = () => {
-  try { const k = localStorage.getItem("edu_ms_theme"); return MARKSHEET_THEMES[k] ? k : "classic"; }
-  catch { return "classic"; }
-};
+const getMarksheetThemeKey = () => "classic"; // colour themes removed; layouts carry their own look
 const getMarksheetTheme = () => MARKSHEET_THEMES[getMarksheetThemeKey()];
 
 
@@ -2534,7 +2531,7 @@ const downloadMeritListPDF = async (project, showToast, sortMode = "roll") => {
   showToast("✓ Merit List PDF downloaded!");
 };
 // ─── PDF: Subject tabulation sheet (all students x all subjects) ─────────────
-const downloadTabulationPDF = async (project, showToast, sortMode = "roll") => {
+const downloadTabulationPDF = async (project, showToast, sortMode = "roll", opts = {}) => {
   if (!project?.students?.length) return showToast("⚠ No students to export");
   showToast("⏳ Generating tabulation sheet…");
 
@@ -2699,6 +2696,7 @@ const downloadTabulationPDF = async (project, showToast, sortMode = "roll") => {
       [["Prepared by", 40], ["Class Teacher", W / 2], ["Principal", W - 40]].forEach(([t, cx]) => { doc.line(cx - 28, H - 14, cx + 28, H - 14); doc.text(t, cx, H - 10.5, { align: "center" }); });
     }
   }
+  if (opts.returnBlob) return { blob: doc.output("blob"), fileName: "Tabulation_Sheet.pdf" };
   doc.save(`${project.examName.replace(/\s+/g, "_")}_Tabulation_Sheet.pdf`);
   showToast("✓ Tabulation sheet downloaded!");
 };
@@ -2738,7 +2736,63 @@ const makeSampleTabulation = () => {
   return { ...base, examName: "Half Yearly Exam", students };
 };
 
+const PdfPreview = ({ blob, onClose }) => {
+  const host = useRef(null);
+  const [state, setState] = useState("loading");
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let dead = false; let objUrl = "";
+    (async () => {
+      try {
+        if (!window.pdfjsLib) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        const lib = window.pdfjsLib;
+        const w = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        lib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([`importScripts("${w}");`], { type: "text/javascript" }));
+        const pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+        if (dead || !host.current) return;
+        host.current.innerHTML = "";
+        const width = host.current.clientWidth || 360;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const pg = await pdf.getPage(i);
+          const base = pg.getViewport({ scale: 1 });
+          const vp = pg.getViewport({ scale: (width / base.width) * dpr });
+          const c = document.createElement("canvas");
+          c.width = vp.width; c.height = vp.height;
+          c.style.cssText = "width:100%;display:block;margin:0 0 10px;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.25);background:#fff";
+          host.current.appendChild(c);
+          await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+        }
+        if (!dead) setState("ok");
+      } catch {
+        objUrl = URL.createObjectURL(blob);
+        if (!dead) { setUrl(objUrl); setState("fallback"); }
+      }
+    })();
+    return () => { dead = true; if (objUrl) URL.revokeObjectURL(objUrl); };
+  }, [blob]);
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 4500, background: "rgba(0,0,0,0.78)", display: "flex", flexDirection: "column" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "12px 16px", color: "#fff" }}>
+        <div style={{ flex: 1, fontWeight: 800, fontSize: 15 }}>Sample preview</div>
+        <button onClick={onClose} aria-label="Close preview" style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.3)", background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 16 }}>✕</button>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 14px 24px", maxWidth: 760, width: "100%", margin: "0 auto" }}>
+        {state === "loading" && <div style={{ color: "#fff", textAlign: "center", padding: 40, fontSize: 13 }}>Rendering preview…</div>}
+        {state === "fallback" && <iframe title="Sample" src={url} style={{ width: "100%", height: "80vh", border: 0, background: "#fff", borderRadius: 6 }} />}
+        <div ref={host} />
+      </div>
+    </div>
+  );
+};
+
 const LayoutPicker = ({ title, reg, store, getKey, onPreview, note, showToast }) => {
+  const [blob, setBlob] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const preview = async () => {
+    setBusy(true);
+    try { const r = await onPreview(); if (r?.blob) setBlob(r.blob); } finally { setBusy(false); }
+  };
   const [key, setKey] = useState(Object.keys(reg)[0]);
   useEffect(() => { setKey(getKey()); }, []);
   const pick = (k) => { setKey(k); try { localStorage.setItem(store, k); } catch {} showToast(`✓ ${reg[k].label} layout selected`); };
@@ -2757,7 +2811,8 @@ const LayoutPicker = ({ title, reg, store, getKey, onPreview, note, showToast })
         })}
       </div>
       <div style={{ fontSize: 11, color: "var(--text2)", marginBottom: 10, lineHeight: 1.5 }}>{note}</div>
-      <Btn variant="sky" size="sm" onClick={onPreview} style={{ width: "100%" }}><IcoEye s={14}/> Preview sample</Btn>
+      <Btn variant="sky" size="sm" onClick={preview} disabled={busy} style={{ width: "100%" }}><IcoEye s={14}/> {busy ? "Preparing…" : "Preview sample"}</Btn>
+      {blob && <PdfPreview blob={blob} onClose={() => setBlob(null)} />}
     </Card>
   );
 };
@@ -4455,12 +4510,11 @@ export default function Home() {
                 </Card>
                 <InstallCard showToast={showToast}/>
                 <LayoutPicker title="Marksheet Layout" reg={MARKSHEET_LAYOUTS} store="edu_ms_layout" getKey={getMarksheetLayoutKey} showToast={showToast}
-                  note="Every layout prints the same information — only the design changes. Colour themes below tint the layout."
-                  onPreview={()=>{ const { student, project } = makeSampleMarksheet(); downloadMarksheet(student, project, showToast); }}/>
-                <MarksheetThemePicker showToast={showToast}/>
+                  note="Every layout prints the same information — only the design changes."
+                  onPreview={()=>{ const { student, project } = makeSampleMarksheet(); return downloadMarksheet(student, project, showToast, { returnBlob: true }); }}/>
                 <LayoutPicker title="Tabulation Sheet Layout" reg={TAB_LAYOUTS} store="edu_tab_layout" getKey={getTabLayoutKey} showToast={showToast}
                   note="Used for the Tabulation Sheet download on the Merit page. All layouts include every subject, totals, GPA, grade, merit and the Highest / Average / Pass % rows."
-                  onPreview={()=>downloadTabulationPDF(makeSampleTabulation(), showToast, "merit")}/>
+                  onPreview={()=>downloadTabulationPDF(makeSampleTabulation(), showToast, "merit", { returnBlob: true })}/>
                 <Btn variant="danger" onClick={signOut} style={{width:"100%"}}>Sign Out</Btn>
               </div>
             )}
