@@ -220,7 +220,7 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .dock-btn[data-active="1"] { background: color-mix(in srgb, var(--sky) 8%, transparent) !important; }
     .dock-btn[data-active="1"]::before { content: ""; position: absolute; top: -7px; left: 28%; right: 28%; height: 2px; border-radius: 0 0 3px 3px; background: var(--sky); box-shadow: 0 2px 10px var(--sky); }
     tbody tr { transition: background 0.15s; }
-    .table-scroll { overflow: auto; max-height: 72vh; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    .table-scroll { overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
     .table-scroll table { width: 100%; min-width: 0; border-collapse: separate; border-spacing: 0; }
     .table-scroll th { padding: 11px 9px; font-size: 10px; }
     .table-scroll td { padding: 12px 9px; font-size: 12.5px; }
@@ -338,7 +338,8 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
     .srow-pills { display: flex; gap: 5px; }
     .srow-del { width: 36px; height: 36px; border-radius: 11px; border: none; background: transparent; color: var(--text3); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .srow-del:hover { background: color-mix(in srgb, var(--red) 13%, transparent); color: var(--red); }
-    .srow-scroll { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+    .srow-scroll { overflow: visible; }
+    .srow-scroll .thead { position: static; }
     .rank-slot { width: 34px; display: flex; justify-content: center; flex-shrink: 0; }
     .rank-num { font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; color: var(--text2); }
     .chip { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
@@ -3099,6 +3100,7 @@ export default function Home() {
   const [undo,     setUndo]     = useState(null);
   const [formErr,  setFormErr]  = useState(false);
   const [openSub,  setOpenSub]  = useState(null);
+  const [statTab,  setStatTab]  = useState("overview");
   useEffect(()=>{ if(!undo) return; const t=setTimeout(()=>setUndo(null),6000); return ()=>clearTimeout(t); },[undo]);
   const [showAdmin,setShowAdmin]= useState(false);
   const [viewAs,setViewAs]=useState(null);
@@ -4361,6 +4363,9 @@ export default function Home() {
                   const subStats=getSubjectStats();
                   const gradeDistrib={};
                   activeProject.students.forEach(s=>{gradeDistrib[s.grade]=(gradeDistrib[s.grade]||0)+1;});
+                  const failBuckets={};
+                  activeProject.students.forEach(s=>{const n=(s.subjectResults||[]).filter(r=>r&&!r.pass).length;(failBuckets[n]=failBuckets[n]||[]).push(s);});
+                  const failKeys=Object.keys(failBuckets).map(Number).filter(n=>n>0).sort((a,b)=>a-b);
                                     return(
                     <>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,overflowX:"auto"}}>
@@ -4388,7 +4393,40 @@ export default function Home() {
                         </div>
                       </Card>
 
+                      <div style={{marginBottom:14}}>
+                        <Segmented value={statTab} onChange={setStatTab} options={[{value:"overview",label:"Overview"},{value:"grades",label:"Grades"},{value:"subjects",label:"Subjects"}]}/>
+                      </div>
+
+                      {statTab==="overview"&&<>
                       <StatKpis students={activeProject.students} maxMarks={getMaxMarks(activeProject)}/>
+
+                      {total>0&&(
+                        <Card style={{marginBottom:14,borderRadius:14,padding:"16px 16px 8px"}}>
+                          <div style={{fontWeight:700,fontSize:13.5}}>Subject failures</div>
+                          <div style={{fontSize:11,color:"var(--text2)",marginBottom:6}}>How many subjects each student failed · tap to see names</div>
+                          {[{k:0,label:"Passed every subject",c:"var(--green)"},...failKeys.map(k=>({k,label:`Failed in ${k} subject${k>1?"s":""}`,c:k===1?"var(--yellow)":"var(--red)"}))].map((row,i)=>{
+                            const list=failBuckets[row.k]||[]; const n=list.length;
+                            if(row.k===0&&n===0) return null;
+                            return(
+                              <button key={row.k} disabled={n===0} onClick={()=>setStudentModal({title:row.label,students:list,color:row.c})} style={{width:"100%",display:"block",background:"none",border:"none",borderTop:i?"1px solid var(--border)":"none",color:"inherit",textAlign:"left",padding:"11px 0",cursor:n?"pointer":"default",fontFamily:"inherit"}}>
+                                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+                                  <span style={{flex:1,fontWeight:600,fontSize:13}}>{row.label}</span>
+                                  <span style={{fontFamily:"var(--font-mono)",fontWeight:800,fontSize:14,color:row.c}}>{n}</span>
+                                  <span style={{fontSize:11,color:"var(--text3)",minWidth:34,textAlign:"right"}}>{total?Math.round(n/total*100):0}%</span>
+                                  <span style={{display:"inline-flex",color:"var(--text3)",transform:"rotate(-90deg)"}}><IcoChevron s={14}/></span>
+                                </div>
+                                <div style={{height:4,borderRadius:3,background:"var(--border)",overflow:"hidden"}}>
+                                  <div style={{height:4,borderRadius:3,width:`${total?n/total*100:0}%`,background:row.c,transition:"width 0.7s ease"}}/>
+                                </div>
+                              </button>
+                            );
+                          })}
+                          {failKeys.length===0&&<div style={{fontSize:12,color:"var(--text2)",padding:"4px 0 12px"}}>No student failed any subject 🎉</div>}
+                        </Card>
+                      )}
+                      </>}
+
+                      {statTab==="grades"&&<>
 
                       <GradeOverviewCard dist={gradeDistrib} total={total} tops={Object.fromEntries(Object.keys(gradeDistrib).map(g=>{const gs=activeProject.students.filter(s=>s.grade===g);const mx=Math.max(...gs.map(s=>s.total||0));const ts=gs.filter(s=>(s.total||0)===mx);return [g,ts.length?`${ts.map(s=>s.name).join(", ")} · ${mx}`:null];}))} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
 
@@ -4402,7 +4440,9 @@ export default function Home() {
                         </Card>
                       )}
 
-                      {subStats.length>0&&(
+                      </>}
+
+                      {statTab=="subjects"&&subStats.length>0&&(
                         <Card style={{marginBottom:14,borderRadius:14,padding:"16px 16px 8px"}}>
                           <div style={{fontWeight:700,fontSize:13.5}}>Subject Performance</div>
                           <div style={{fontSize:11,color:"var(--text2)",marginBottom:4}}>Class average of marks ÷ full marks · tap a subject for details</div>
