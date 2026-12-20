@@ -1664,6 +1664,266 @@ const getMarksheetThemeKey = () => {
 };
 const getMarksheetTheme = () => MARKSHEET_THEMES[getMarksheetThemeKey()];
 
+
+// ─── PDF layouts ───────────────────────────────────────────────────────────
+const MARKSHEET_LAYOUTS = {
+  classic:     { label: "Classic",     desc: "Boxed, traditional" },
+  banner:      { label: "Banner",      desc: "Colour header band" },
+  certificate: { label: "Certificate", desc: "Gold frame, serif" },
+  compact:     { label: "Report Card", desc: "Dense, grid lines" },
+  sidebar:     { label: "Sidebar",     desc: "Profile side panel" },
+  minimal:     { label: "Minimal",     desc: "Light, airy" },
+  bars:        { label: "Bars",        desc: "Subject progress bars" },
+};
+const TAB_LAYOUTS = {
+  standard:  { label: "Standard",  desc: "Blue header table" },
+  grid:      { label: "Classic Grid", desc: "Black & white, signatures" },
+  podium:    { label: "Podium",    desc: "Top 3 cards on top" },
+  heatmap:   { label: "Heatmap",   desc: "Marks shaded by score" },
+  executive: { label: "Executive", desc: "Dark header + summary" },
+};
+const getLayoutKey = (store, reg, fallback) => { try { const k = localStorage.getItem(store); return reg[k] ? k : fallback; } catch { return fallback; } };
+const getMarksheetLayoutKey = () => getLayoutKey("edu_ms_layout", MARKSHEET_LAYOUTS, "classic");
+const getTabLayoutKey = () => getLayoutKey("edu_tab_layout", TAB_LAYOUTS, "standard");
+
+// One drawing routine for every non-classic marksheet layout, so the printed content never differs.
+const drawMarksheetVariant = (doc, v, student, project, T) => {
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const DARK = [15, 28, 46], GREY = [100, 116, 132], MGREY = [205, 210, 218], WHITE = [255, 255, 255];
+  const GREEN = [16, 185, 129], RED = [239, 68, 68];
+  const defaults = { banner: [12, 74, 110], compact: [67, 56, 202], sidebar: [4, 120, 87], minimal: [51, 65, 85], bars: [10, 29, 54], certificate: [161, 98, 7] };
+  const AC = v === "certificate" ? defaults.certificate : (T.accent || defaults[v]);
+  const tint = (c, t) => c.map(x => Math.round(x + (255 - x) * t));
+  const serif = v === "certificate" ? "times" : "helvetica";
+
+  const institution = project.institution || "Institution";
+  const className = project.className || "";
+  const subjectNames = (project.subjectNames && project.subjectNames.length > 0) ? project.subjectNames : Array.from({ length: project.subjectCount }, (_, i) => `Subject ${i + 1}`);
+  const subSettings = project.subjectSettings || Array(project.subjectCount).fill(null).map(() => ({ caFull: 30, examFull: 100, examPct: 70 }));
+  const fullOf = (i) => { const ss = subSettings[i] || { caFull: 30, examFull: 100, examPct: 70 }; return Math.round((ss.caFull || 30) + ((ss.examPct || 70) / 100) * (ss.examFull || 100)); };
+  const maxTotal = subjectNames.reduce((a, _, i) => a + fullOf(i), 0) || (project.subjectCount * 100);
+  const gradeFn = makeGetGrade(project.gradingScale || null);
+  const myRank = getMeritRank(project.students)[String(student.roll)] || "—";
+  const totalGP = (student.subjectResults || []).reduce((s, r) => s + (r.gp || 0), 0).toFixed(2);
+  const pctTxt = maxTotal > 0 ? ((student.total / maxTotal) * 100).toFixed(1) + "%" : "—";
+  const gi = [...(project.gradingScale || [
+    { min: 80, max: 100, gp: 5, grade: "A+" }, { min: 70, max: 79, gp: 4, grade: "A" }, { min: 60, max: 69, gp: 3.5, grade: "A-" },
+    { min: 50, max: 59, gp: 3, grade: "B" }, { min: 40, max: 49, gp: 2, grade: "C" }, { min: 33, max: 39, gp: 1, grade: "D" }, { min: 0, max: 32, gp: 0, grade: "F" },
+  ])].sort((a, b) => b.min - a.min);
+  const stats = [
+    { label: "Total Obtained Marks", value: String(student.total != null ? Math.round(student.total) : "—") },
+    { label: "Percentage of Marks (%)", value: pctTxt },
+    { label: "Total GP", value: totalGP },
+    { label: "GPA", value: String(student.gpa) },
+    { label: "LG", value: student.grade || gradeFn(student.gpa) },
+    { label: "Merit Position", value: `#${myRank}` },
+  ];
+  const info = [
+    ["Student Name", student.name], ["Class", className || "—"], ["Roll No", String(student.roll)],
+    ["Total Subjects", String(subjectNames.length)], ["Total Marks", String(maxTotal)],
+  ];
+  const setT = (c) => doc.setTextColor(...c);
+
+  // grade interval table
+  const drawGI = (x, y, w, dark) => {
+    const rh = 4.4, c1 = x + w * 0.27, c2 = x + w * 0.66, c3 = x + w * 0.9;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); setT(dark ? WHITE : DARK);
+    doc.text("Grade Interval", x, y - 1.2);
+    doc.setFillColor(...(dark ? tint(AC, 0.0).map(q => Math.min(255, q + 40)) : tint(AC, 0.88))); doc.rect(x, y, w, rh + 0.6, "F");
+    doc.setFontSize(6); setT(dark ? WHITE : DARK);
+    doc.text("Interval", c1, y + 3.5, { align: "center" }); doc.text("GPA", c2, y + 3.5, { align: "center" }); doc.text("LG", c3, y + 3.5, { align: "center" });
+    doc.setDrawColor(...(dark ? tint(AC, 0.4) : MGREY)); doc.setLineWidth(0.2);
+    gi.forEach((row, idx) => {
+      const ry = y + rh + 0.6 + idx * rh, next = gi[idx + 1];
+      const lab = row.max != null ? `${row.min} – ${row.max}` : (!next ? `00 – ${row.min}` : (idx === 0 ? `${row.min} – 100` : `${next.min} – ${row.min}`));
+      doc.rect(x, ry, w, rh, "S");
+      doc.setFont("helvetica", "normal"); setT(dark ? WHITE : DARK);
+      doc.text(lab, c1, ry + 3.1, { align: "center" }); doc.text(String(row.gp), c2, ry + 3.1, { align: "center" });
+      doc.setFont("helvetica", "bold"); doc.text(row.grade, c3, ry + 3.1, { align: "center" });
+    });
+    return y + (rh + 0.6) + gi.length * rh;
+  };
+
+  // student info — returns bottom y
+  const drawInfo = (x, y, w, cols) => {
+    const cw = w / cols, rh = 11;
+    info.forEach(([k, val], i) => {
+      const cx = x + (i % cols) * cw, cy = y + Math.floor(i / cols) * rh;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7); setT(GREY); doc.text(k.toUpperCase(), cx, cy + 2.5);
+      doc.setFont(serif === "times" ? "times" : "helvetica", "bold"); doc.setFontSize(10); setT(DARK);
+      const t = doc.splitTextToSize(String(val), cw - 4)[0]; doc.text(t, cx, cy + 7);
+    });
+    return y + Math.ceil(info.length / cols) * rh;
+  };
+
+  // subject table
+  const head = [["Subject", "Full\nMarks", "(A)\nCA", "MCQ", "CQ /\nWritten", "Total", "(B)", "Obtained\nMarks\nA+B", "GP"]];
+  const body = subjectNames.map((nm, i) => {
+    const sr = (student.subjectResults || [])[i] || {};
+    const f = (x, round) => x != null ? (round ? Math.round(x) : x) : "-";
+    return [nm || `Subject ${i + 1}`, fullOf(i), f(sr.ca, 1), f(sr.mcq), f(sr.cq), f(sr.rawExam), f(sr.b, 1), { content: String(sr.ab != null ? Math.round(sr.ab) : "-"), styles: { fontStyle: "bold" } }, f(sr.gp)];
+  });
+  const drawTable = (x, y, w, o = {}) => {
+    const base = [14, 13, 14, 18, 13, 11, 24, 10], sum = base.reduce((a, b) => a + b, 0);
+    const f = Math.min(1, (w - 38) / sum);
+    const cs = { 0: { cellWidth: "auto", fontStyle: "bold" } };
+    base.forEach((b, i) => { cs[i + 1] = { halign: "center", cellWidth: +(b * f).toFixed(2) }; });
+    doc.autoTable({
+      head, body, startY: y, margin: { left: x, right: W - x - w }, tableWidth: w,
+      styles: { font: serif, fontSize: o.fs || 8, cellPadding: o.pad || { top: 2.8, bottom: 2.8, left: 2, right: 2 }, textColor: DARK, lineColor: o.line || MGREY, lineWidth: o.lw ?? 0.25 },
+      headStyles: { fillColor: o.headFill || AC, textColor: o.headText || WHITE, fontStyle: "bold", fontSize: (o.fs || 8) - 0.8, halign: "center", valign: "middle", lineColor: o.line || MGREY, lineWidth: o.lw ?? 0.25 },
+      alternateRowStyles: { fillColor: o.zebra || tint(AC, 0.93) },
+      columnStyles: cs,
+      didParseCell: (d) => {
+        if (d.section === "body" && d.column.index === 7) {
+          const val = parseFloat(d.cell.raw?.content ?? d.cell.raw);
+          const pc = fullOf(d.row.index) > 0 ? (val / fullOf(d.row.index)) * 100 : 0;
+          d.cell.styles.textColor = pc >= 80 ? GREEN : pc < 33 ? RED : DARK;
+        }
+      },
+      didDrawCell: (d) => {
+        if (o.rules && d.section === "body") { doc.setDrawColor(...MGREY); doc.setLineWidth(0.2); doc.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height); }
+        if (o.bars && d.section === "body" && d.column.index === 0) {
+          const val = parseFloat((body[d.row.index][7] || {}).content), pc = Math.max(0, Math.min(100, fullOf(d.row.index) > 0 ? (val / fullOf(d.row.index)) * 100 : 0));
+          const bx = d.cell.x + 2, bw = d.cell.width - 4, by = d.cell.y + d.cell.height - 1.9;
+          doc.setFillColor(226, 232, 240); doc.roundedRect(bx, by, bw, 1, 0.5, 0.5, "F");
+          doc.setFillColor(...(pc >= 80 ? GREEN : pc < 33 ? RED : AC)); if (pc > 0) doc.roundedRect(bx, by, bw * pc / 100, 1, 0.5, 0.5, "F");
+        }
+      },
+      ...(o.plain ? { theme: "plain" } : {}),
+    });
+    return doc.lastAutoTable.finalY;
+  };
+
+  // six summary cells in a 3 × 2 grid
+  const drawSummary = (x, y, w, style) => {
+    const gap = 3, cw = (w - gap * 2) / 3, ch = style === "line" ? 20 : 17;
+    stats.forEach((s, i) => {
+      const cx = x + (i % 3) * (cw + gap), cy = y + Math.floor(i / 3) * (ch + gap);
+      if (style === "box") { doc.setDrawColor(...AC); doc.setLineWidth(0.4); doc.rect(cx, cy, cw, ch, "S"); }
+      if (style === "fill") { doc.setFillColor(...tint(AC, 0.9)); doc.roundedRect(cx, cy, cw, ch, 2.5, 2.5, "F"); }
+      if (style === "dark") { doc.setFillColor(...AC); doc.roundedRect(cx, cy, cw, ch, 2.5, 2.5, "F"); }
+      if (style === "gold") { doc.setDrawColor(...AC); doc.setLineWidth(0.3); doc.roundedRect(cx, cy, cw, ch, 1.5, 1.5, "S"); }
+      const mid = cx + cw / 2, dark = style === "dark";
+      if (style === "line") {
+        doc.setFont("helvetica", "normal"); doc.setFontSize(20); setT(DARK); doc.text(s.value, cx, cy + 10);
+        doc.setFontSize(6.5); setT(GREY); doc.text(s.label.toUpperCase(), cx, cy + 15);
+        doc.setDrawColor(...MGREY); doc.setLineWidth(0.2); doc.line(cx, cy + 17, cx + cw - 4, cy + 17);
+        return;
+      }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); setT(dark ? tint(AC, 0.75) : GREY);
+      doc.text(s.label.toUpperCase(), mid, cy + 5.5, { align: "center" });
+      doc.setFont(serif, "bold"); doc.setFontSize(13); setT(dark ? WHITE : (i >= 2 && i !== 2 ? AC : DARK)); doc.text(s.value, mid, cy + 13, { align: "center" });
+    });
+    return y + 2 * ch + gap;
+  };
+
+  const drawSign = (x0, x1, y) => {
+    doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
+    const w = Math.min(52, (x1 - x0) / 2 - 6);
+    doc.line(x0, y, x0 + w, y); doc.line(x1 - w, y, x1, y);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setT(GREY);
+    doc.text("Student Signature", x0 + w / 2, y + 5, { align: "center" });
+    doc.text("Authorized Signature", x1 - w / 2, y + 5, { align: "center" });
+  };
+  const ensure = (y, need) => { if (y + need > H - 12) { doc.addPage(); return 16; } return y; };
+  // grade interval (left) + signatures (right) on the closing row
+  const closing = (y, dark) => {
+    y = ensure(y, 48);
+    drawGI(12, y + 3, 70, dark);
+    const sy = y + 34;
+    doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
+    doc.line(104, sy - 12, 104 + 40, sy - 12); doc.line(150, sy - 12, 150 + 48, sy - 12);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setT(GREY);
+    doc.text("Student Signature", 124, sy - 7, { align: "center" }); doc.text("Authorized Signature", 174, sy - 7, { align: "center" });
+  };
+
+  let y;
+  if (v === "banner") {
+    doc.setFillColor(...AC); doc.rect(0, 0, W, 44, "F");
+    doc.setFillColor(...tint(AC, 0.35)); doc.rect(0, 44, W, 1.6, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(tint(AC, 0.7)); doc.text("ANNUAL  PROGRESS  REPORT", 14, 14, { charSpace: 1.2 }); doc.setCharSpace(0);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(22); setT(WHITE); doc.text(doc.splitTextToSize(institution, W - 28)[0], 14, 27);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10); setT(tint(AC, 0.8)); doc.text(className || "—", 14, 36);
+    doc.setFillColor(...tint(AC, 0.94)); doc.roundedRect(10, 52, W - 20, 29, 3, 3, "F");
+    drawInfo(16, 55, W - 32, 3);
+    y = drawTable(10, 89, W - 20, { headFill: AC, zebra: tint(AC, 0.94), lw: 0.15 }) + 8;
+    y = ensure(y, 40); y = drawSummary(10, y, W - 20, "fill") + 4;
+    closing(y);
+  } else if (v === "certificate") {
+    doc.setDrawColor(...AC); doc.setLineWidth(1.1); doc.rect(8, 8, W - 16, H - 16, "S");
+    doc.setLineWidth(0.3); doc.rect(11, 11, W - 22, H - 22, "S");
+    doc.setFont("times", "bold"); doc.setFontSize(11); setT(AC); doc.text(institution.toUpperCase(), W / 2, 25, { align: "center", charSpace: 1.6 }); doc.setCharSpace(0);
+    doc.setFont("times", "normal"); doc.setFontSize(9); setT(GREY); doc.text(className || "—", W / 2, 31, { align: "center" });
+    doc.setFont("times", "bold"); doc.setFontSize(24); setT([66, 32, 6]); doc.text("ANNUAL PROGRESS REPORT", W / 2, 44, { align: "center" });
+    doc.setDrawColor(...AC); doc.setLineWidth(0.5); doc.line(W / 2 - 30, 49, W / 2 + 30, 49);
+    doc.setFont("times", "italic"); doc.setFontSize(9); setT(GREY); doc.text("This is to certify the following marks were obtained by", W / 2, 57, { align: "center" });
+    doc.setFont("times", "bolditalic"); doc.setFontSize(22); setT([66, 32, 6]); doc.text(student.name, W / 2, 68, { align: "center" });
+    doc.setFont("times", "normal"); doc.setFontSize(10); setT(GREY);
+    doc.text(`Roll No ${student.roll}   ·   ${subjectNames.length} subjects   ·   Total marks ${maxTotal}`, W / 2, 75, { align: "center" });
+    y = drawTable(14, 83, W - 28, { headFill: AC, zebra: [254, 252, 243], line: tint(AC, 0.6), lw: 0.2, fs: 8.5 }) + 9;
+    y = ensure(y, 40); y = drawSummary(14, y, W - 28, "gold") + 2;
+    y = ensure(y, 48); drawGI(16, y + 8, 70);
+    doc.setDrawColor(...AC); doc.setLineWidth(0.3); doc.line(112, y + 33, 112 + 36, y + 33); doc.line(154, y + 33, 154 + 40, y + 33);
+    doc.setFont("times", "italic"); doc.setFontSize(8); setT(GREY);
+    doc.text("Student Signature", 130, y + 38, { align: "center" }); doc.text("Authorized Signature", 174, y + 38, { align: "center" });
+  } else if (v === "compact") {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(19); setT(AC); doc.text(doc.splitTextToSize(institution, W - 28)[0], 12, 20);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); setT(GREY); doc.text(`ANNUAL PROGRESS REPORT  ·  ${className || "—"}`, 12, 26.5);
+    doc.setDrawColor(...AC); doc.setLineWidth(0.9); doc.line(12, 30, W - 12, 30);
+    drawInfo(12, 34, W - 24, 3);
+    y = drawTable(12, 62, W - 24, { headFill: tint(AC, 0.88), headText: AC, zebra: WHITE, line: tint(AC, 0.7), lw: 0.25, fs: 8.2 }) + 7;
+    y = ensure(y, 40); y = drawSummary(12, y, W - 24, "box") + 4;
+    closing(y);
+  } else if (v === "minimal") {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(GREY); doc.text(institution.toUpperCase(), 14, 18, { charSpace: 1.4 }); doc.setCharSpace(0);
+    doc.setFontSize(8); doc.text(`ANNUAL PROGRESS REPORT  ·  ${className || "—"}`, 14, 23);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(26); setT(DARK); doc.text(doc.splitTextToSize(student.name, W - 28)[0], 14, 42);
+    drawInfo(14, 48, W - 28, 5);
+    y = drawSummary(14, 66, W - 28, "line") + 6;
+    y = drawTable(14, y, W - 28, { plain: true, headFill: WHITE, headText: GREY, zebra: WHITE, lw: 0, rules: true, fs: 8.2, pad: { top: 3.4, bottom: 3.4, left: 2, right: 2 } }) + 8;
+    closing(y);
+  } else if (v === "bars") {
+    doc.setFillColor(...AC); doc.rect(0, 0, W, 34, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(17); setT(WHITE); doc.text(doc.splitTextToSize(institution, W - 28)[0], 12, 16);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); setT(tint(AC, 0.7)); doc.text(`ANNUAL PROGRESS REPORT  ·  ${className || "—"}`, 12, 24);
+    drawInfo(12, 40, W - 24, 5);
+    y = drawTable(12, 58, W - 24, { headFill: AC, zebra: WHITE, line: [226, 232, 240], lw: 0.15, bars: true, pad: { top: 3, bottom: 4.6, left: 2, right: 2 }, rules: true }) + 8;
+    y = ensure(y, 40); y = drawSummary(12, y, W - 24, "dark") + 4;
+    closing(y);
+  } else if (v === "sidebar") {
+    const SW = 66;
+    doc.setFillColor(...AC); doc.rect(0, 0, SW, H, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); setT(tint(AC, 0.7)); doc.text("ANNUAL PROGRESS REPORT", 8, 14, { charSpace: 0.8 }); doc.setCharSpace(0);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); setT(WHITE);
+    const inst = doc.splitTextToSize(institution, SW - 16); doc.text(inst.slice(0, 3), 8, 21);
+    let sy = 21 + Math.min(3, inst.length) * 5.5 + 6;
+    doc.setFillColor(...tint(AC, 0.25).map(q => Math.min(255, q))); doc.circle(20, sy + 8, 8, "F");
+    doc.setFontSize(14); setT(AC); doc.text((student.name || "?")[0].toUpperCase(), 20, sy + 12.4, { align: "center" });
+    sy += 21; doc.setFontSize(11); setT(WHITE);
+    const nm = doc.splitTextToSize(student.name, SW - 16); doc.text(nm.slice(0, 2), 8, sy); sy += Math.min(2, nm.length) * 5 + 4;
+    [["Class", className || "—"], ["Roll No", String(student.roll)], ["Total Subjects", String(subjectNames.length)], ["Total Marks", String(maxTotal)]].forEach(([k, val]) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setT(tint(AC, 0.7)); doc.text(k.toUpperCase(), 8, sy);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); setT(WHITE); doc.text(String(val), 8, sy + 4.6); sy += 9.5;
+    });
+    sy += 2; doc.setDrawColor(...tint(AC, 0.3)); doc.setLineWidth(0.3); doc.line(8, sy, SW - 8, sy); sy += 6;
+    stats.forEach((s) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(6.3); setT(tint(AC, 0.7)); doc.text(s.label.toUpperCase(), 8, sy);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(13); setT(WHITE); doc.text(s.value, 8, sy + 5.6); sy += 12;
+    });
+    drawGI(8, Math.max(sy + 6, 205), SW - 16, true);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); setT(AC); doc.text("Subject-wise marks", SW + 8, 20);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(GREY); doc.text("Obtained marks, grade points and breakdown", SW + 8, 26);
+    y = drawTable(SW + 8, 32, W - SW - 16, { headFill: AC, zebra: tint(AC, 0.94), fs: 7.2, lw: 0.2, pad: { top: 2.8, bottom: 2.8, left: 1.4, right: 1.4 } }) + 12;
+    y = ensure(y, 22);
+    doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
+    const mw = W - SW - 16;
+    doc.line(SW + 8, y + 14, SW + 8 + 44, y + 14); doc.line(W - 8 - 44, y + 14, W - 8, y + 14);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setT(GREY);
+    doc.text("Student Signature", SW + 8 + 22, y + 19, { align: "center" }); doc.text("Authorized Signature", W - 8 - 22, y + 19, { align: "center" });
+  }
+};
+
 // ─── PDF: Marksheet ───────────────────────────────────────────────────────────
 const downloadMarksheet = async (student, project, showToast, opts = {}) => {
   if (!student) return showToast("⚠ No student selected");
@@ -1686,6 +1946,14 @@ const downloadMarksheet = async (student, project, showToast, opts = {}) => {
   const H = doc.internal.pageSize.getHeight();
 
   const T = getMarksheetTheme();
+  const layoutKey = opts.layout || getMarksheetLayoutKey();
+  if (layoutKey !== "classic") {
+    drawMarksheetVariant(doc, layoutKey, student, project, T);
+    const fn = `${student.name.replace(/\s+/g, "_")}_Marksheet.pdf`;
+    if (opts.returnBlob) return { blob: doc.output("blob"), fileName: fn };
+    doc.save(fn); showToast("✓ Marksheet downloaded!");
+    return;
+  }
   const BLACK  = [0, 0, 0];
   const WHITE  = [255, 255, 255];
   const LGREY  = [245, 245, 245];
@@ -2285,6 +2553,7 @@ const downloadTabulationPDF = async (project, showToast, sortMode = "roll") => {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
+  const TL = getTabLayoutKey();
 
   const SKY = [14, 165, 233], SKY_DK = [3, 105, 161], SKY_LT = [240, 249, 255];
   const DARK = [15, 28, 46], GREY = [100, 116, 132], RED = [239, 68, 68], WHITE = [255, 255, 255];
@@ -2299,15 +2568,72 @@ const downloadTabulationPDF = async (project, showToast, sortMode = "roll") => {
   const rows = sortMode === "merit" ? sortByMerit(project.students) : [...project.students].sort(rollCompare);
   const srOf = (s, i) => (s.subjectResults || [])[i];
 
-  // ── header ──
-  doc.setFillColor(...SKY_DK); doc.rect(0, 0, W / 2, 4, "F");
-  doc.setFillColor(...SKY);    doc.rect(W / 2, 0, W / 2, 4, "F");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...DARK);
-  doc.text(project.institution || "EduGrade", 10, 13);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...GREY);
-  doc.text(`Tabulation Sheet  ·  ${project.examName}${project.className ? "  ·  " + project.className : ""}`, 10, 19);
+  // ── header (layout-specific; every layout prints the same facts) ──
   const generatedOn = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-  doc.text(`${rows.length} students  ·  Sorted by ${sortMode === "merit" ? "Merit" : "Roll No."}  ·  ${generatedOn}`, W - 10, 19, { align: "right" });
+  const subTitle = `Tabulation Sheet  ·  ${project.examName}${project.className ? "  ·  " + project.className : ""}`;
+  const metaTxt = `${rows.length} students  ·  Sorted by ${sortMode === "merit" ? "Merit" : "Roll No."}  ·  ${generatedOn}`;
+  const NAVY = [10, 29, 54], INDIGO = [67, 56, 202];
+  const passN = rows.filter(s => s.status === "PASS").length;
+  let startY = 24, HEAD_FILL = SKY, HEAD_TXT = WHITE, ZEBRA = [248, 251, 254], LINE = [210, 220, 232], LW = 0.15, FOOT_FILL = SKY_LT, FOOT_TXT = SKY_DK;
+  if (TL === "standard") {
+    doc.setFillColor(...SKY_DK); doc.rect(0, 0, W / 2, 4, "F");
+    doc.setFillColor(...SKY);    doc.rect(W / 2, 0, W / 2, 4, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...DARK);
+    doc.text(project.institution || "EduGrade", 10, 13);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...GREY);
+    doc.text(subTitle, 10, 19); doc.text(metaTxt, W - 10, 19, { align: "right" });
+  } else if (TL === "grid") {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.setTextColor(0, 0, 0);
+    doc.text((project.institution || "EduGrade").toUpperCase(), W / 2, 12, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+    doc.text(subTitle, W / 2, 18, { align: "center" });
+    doc.setFontSize(8); doc.setTextColor(...GREY); doc.text(metaTxt, W / 2, 23, { align: "center" });
+    startY = 27; HEAD_FILL = [232, 232, 232]; HEAD_TXT = [0, 0, 0]; ZEBRA = [255, 255, 255]; LINE = [0, 0, 0]; LW = 0.2; FOOT_FILL = [242, 242, 242]; FOOT_TXT = [0, 0, 0];
+  } else if (TL === "podium") {
+    doc.setFillColor(...INDIGO); doc.rect(0, 0, W, 4, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...INDIGO);
+    doc.text(project.institution || "EduGrade", 10, 13);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...GREY);
+    doc.text(subTitle, 10, 19); doc.text(metaTxt, W - 10, 19, { align: "right" });
+    const podium = sortByMerit(project.students).filter(s => s.status === "PASS").slice(0, 3);
+    const cols = [[180, 130, 0], [100, 116, 139], [160, 80, 30]];
+    const cw = (W - 16 - 8) / 3;
+    podium.forEach((s, i) => {
+      const cx = 8 + i * (cw + 4);
+      doc.setFillColor(...cols[i].map(c => Math.round(c + (255 - c) * 0.9))); doc.setDrawColor(...cols[i]); doc.setLineWidth(0.4);
+      doc.roundedRect(cx, 24, cw, 17, 2.5, 2.5, "FD");
+      doc.setFillColor(...cols[i]); doc.circle(cx + 8, 32.5, 4.5, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(255, 255, 255); doc.text(String(i + 1), cx + 8, 35.7, { align: "center" });
+      doc.setFontSize(10.5); doc.setTextColor(...DARK); doc.text(doc.splitTextToSize(s.name, cw - 34)[0], cx + 16, 30.5);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...GREY); doc.text(`Roll ${s.roll}  ·  Total ${Math.round(s.total)}`, cx + 16, 36);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...cols[i]); doc.text(String(s.gpa), cx + cw - 5, 33.5, { align: "right" });
+    });
+    startY = podium.length ? 45 : 24; HEAD_FILL = INDIGO; ZEBRA = [238, 242, 255]; LINE = [199, 210, 254]; FOOT_FILL = [224, 231, 255]; FOOT_TXT = INDIGO;
+  } else if (TL === "heatmap") {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...DARK);
+    doc.text(project.institution || "EduGrade", 10, 12);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...GREY);
+    doc.text(subTitle, 10, 18); doc.text(metaTxt, W - 10, 18, { align: "right" });
+    const leg = [[248, 113, 113], [254, 202, 202], [254, 215, 170], [254, 240, 138], [217, 249, 157], [187, 247, 208]];
+    doc.setFontSize(7); doc.text("Low", W - 60, 11.4, { align: "right" });
+    leg.forEach((c, i) => { doc.setFillColor(...c); doc.rect(W - 58 + i * 7, 8.6, 7, 3.6, "F"); });
+    doc.text("High", W - 14, 11.4);
+    HEAD_FILL = [30, 41, 59]; ZEBRA = [255, 255, 255]; LINE = [255, 255, 255]; LW = 0.5;
+  } else if (TL === "executive") {
+    doc.setFillColor(...NAVY); doc.rect(0, 0, W, 24, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(56, 189, 248); doc.text("TABULATION SHEET", 10, 8, { charSpace: 1.2 }); doc.setCharSpace(0);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(255, 255, 255);
+    doc.text(project.institution || "EduGrade", 10, 15.5);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(180, 200, 225);
+    doc.text(`${project.examName}${project.className ? "  ·  " + project.className : ""}  ·  Sorted by ${sortMode === "merit" ? "Merit" : "Roll No."}  ·  ${generatedOn}`, 10, 21);
+    const totalsAll = rows.map(s => Math.round(s.total));
+    [["Appeared", rows.length], ["Passed", passN], ["Pass rate", Math.round(passN / rows.length * 100) + "%"], ["Highest", Math.max(...totalsAll)]].forEach(([k, v], i) => {
+      const x = W - 14 - (3 - i) * 36;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(56, 189, 248); doc.text(String(v), x, 13, { align: "center" });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(180, 200, 225); doc.text(k.toUpperCase(), x, 19, { align: "center" });
+    });
+    startY = 29; HEAD_FILL = NAVY; ZEBRA = [255, 255, 255]; LINE = [226, 232, 240]; FOOT_FILL = [226, 238, 250]; FOOT_TXT = NAVY;
+  }
 
   // ── per-subject stats ──
   const col = (i) => rows.map(s => srOf(s, i)).filter(Boolean);
@@ -2334,24 +2660,30 @@ const downloadTabulationPDF = async (project, showToast, sortMode = "roll") => {
   for (let c = 2; c < n + 6; c++) columnStyles[c] = { halign: "center" };
 
   doc.autoTable({
-    head, body: [...body, ...foot], startY: 24, margin: { left: 8, right: 8, bottom: 14 },
-    styles: { font: "helvetica", fontSize: fs, cellPadding: 1.8, textColor: DARK, lineColor: [210, 220, 232], lineWidth: 0.15, overflow: "linebreak" },
-    headStyles: { fillColor: SKY, textColor: WHITE, fontStyle: "bold", fontSize: fs - 0.5, halign: "center", valign: "middle" },
-    alternateRowStyles: { fillColor: [248, 251, 254] },
+    head, body: [...body, ...foot], startY, margin: { left: 8, right: 8, bottom: TL === "grid" ? 26 : 14 },
+    styles: { font: "helvetica", fontSize: fs, cellPadding: 1.8, textColor: DARK, lineColor: LINE, lineWidth: LW, overflow: "linebreak" },
+    headStyles: { fillColor: HEAD_FILL, textColor: HEAD_TXT, fontStyle: "bold", fontSize: fs - 0.5, halign: "center", valign: "middle" },
+    alternateRowStyles: { fillColor: ZEBRA },
     columnStyles,
     didParseCell: (d) => {
       if (d.section !== "body") return;
       const ri = d.row.index, ci = d.column.index;
       if (ri >= rows.length) {
-        d.cell.styles.fontStyle = "bold"; d.cell.styles.fillColor = SKY_LT; d.cell.styles.textColor = SKY_DK;
+        d.cell.styles.fontStyle = "bold"; d.cell.styles.fillColor = FOOT_FILL; d.cell.styles.textColor = FOOT_TXT;
         return;
       }
       const s = rows[ri];
+      if (TL === "executive" && s.status === "FAIL") d.cell.styles.fillColor = [254, 242, 242];
       if (ci >= 2 && ci < 2 + n) {
         const r = srOf(s, ci - 2);
-        if (r && !r.pass) { d.cell.styles.textColor = RED; d.cell.styles.fontStyle = "bold"; }
+        if (TL === "heatmap" && r) {
+          const pc = fullMarks[ci - 2] > 0 ? (r.ab / fullMarks[ci - 2]) * 100 : 0;
+          d.cell.styles.fillColor = pc >= 80 ? [187, 247, 208] : pc >= 70 ? [217, 249, 157] : pc >= 60 ? [254, 240, 138] : pc >= 50 ? [254, 215, 170] : pc >= 33 ? [254, 202, 202] : [248, 113, 113];
+        }
+        if (r && !r.pass) { d.cell.styles.textColor = TL === "heatmap" ? [127, 29, 29] : RED; d.cell.styles.fontStyle = "bold"; }
       }
-      if (ci === n + 4) { d.cell.styles.fontStyle = "bold"; d.cell.styles.textColor = s.status === "FAIL" ? RED : SKY_DK; }
+      if (TL === "heatmap" && ci === n + 2) { d.cell.styles.fillColor = [15, 28, 46]; d.cell.styles.textColor = WHITE; }
+      if (ci === n + 4) { d.cell.styles.fontStyle = "bold"; d.cell.styles.textColor = s.status === "FAIL" ? RED : (TL === "grid" ? [0, 0, 0] : SKY_DK); }
       if (ci === n + 2 || ci === n + 5) d.cell.styles.fontStyle = "bold";
     },
   });
@@ -2362,6 +2694,10 @@ const downloadTabulationPDF = async (project, showToast, sortMode = "roll") => {
     doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...GREY);
     doc.text("Red marks = failed subject", 8, H - 5);
     doc.text(`EduGrade  ·  Page ${i} of ${pageCount}`, W - 8, H - 5, { align: "right" });
+    if (TL === "grid" && i === pageCount) {
+      doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.3); doc.setTextColor(0, 0, 0);
+      [["Prepared by", 40], ["Class Teacher", W / 2], ["Principal", W - 40]].forEach(([t, cx]) => { doc.line(cx - 28, H - 14, cx + 28, H - 14); doc.text(t, cx, H - 10.5, { align: "center" }); });
+    }
   }
   doc.save(`${project.examName.replace(/\s+/g, "_")}_Tabulation_Sheet.pdf`);
   showToast("✓ Tabulation sheet downloaded!");
@@ -2389,6 +2725,41 @@ const makeSampleMarksheet = () => {
     numAssignments: 3, assignOutOf: 20, passThreshold: 33, students: [student],
   };
   return { student, project };
+};
+
+const makeSampleTabulation = () => {
+  const { project: base } = makeSampleMarksheet();
+  const mk = (name, roll, marks) => {
+    const sr = marks.map(ab => { const gp = ab >= 80 ? 5 : ab >= 70 ? 4 : ab >= 60 ? 3.5 : ab >= 50 ? 3 : ab >= 40 ? 2 : ab >= 33 ? 1 : 0; const ca = Math.round(ab * 0.3); return { ca, mcq: 20, cq: ab - ca - 20, rawExam: ab - ca, b: ab - ca, ab, subFull: 100, pct: ab, gp, grade: gp === 5 ? "A+" : gp === 4 ? "A" : gp === 3.5 ? "A-" : gp === 3 ? "B" : gp === 2 ? "C" : gp === 1 ? "D" : "F", pass: ab >= 33 }; });
+    const fail = sr.some(r => !r.pass), gpa = fail ? 0 : +(sr.reduce((a, r) => a + r.gp, 0) / sr.length).toFixed(2);
+    return { name, roll, gpa, grade: fail ? "F" : gpa >= 5 ? "A+" : gpa >= 4 ? "A" : gpa >= 3.5 ? "A-" : gpa >= 3 ? "B" : "C", status: fail ? "FAIL" : "PASS", total: marks.reduce((a, b) => a + b, 0), subjectResults: sr, finalMarks: marks };
+  };
+  const students = [mk("Rahim Uddin Ahmed", "1", [88, 92, 95, 81, 86]), mk("Karim Hossain", "2", [64, 58, 71, 60, 66]), mk("Nusrat Jahan", "3", [74, 69, 78, 82, 77]), mk("Sadia Islam", "4", [55, 52, 58, 61, 49]), mk("Md. Abdullah Al Mamun", "5", [30, 28, 45, 22, 35])];
+  return { ...base, examName: "Half Yearly Exam", students };
+};
+
+const LayoutPicker = ({ title, reg, store, getKey, onPreview, note, showToast }) => {
+  const [key, setKey] = useState(Object.keys(reg)[0]);
+  useEffect(() => { setKey(getKey()); }, []);
+  const pick = (k) => { setKey(k); try { localStorage.setItem(store, k); } catch {} showToast(`✓ ${reg[k].label} layout selected`); };
+  return (
+    <Card style={{ marginBottom: 14 }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>{title}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 8, marginBottom: 12 }}>
+        {Object.entries(reg).map(([k, t]) => {
+          const on = k === key;
+          return (
+            <button key={k} onClick={() => pick(k)} aria-pressed={on} style={{ padding: "10px 12px", borderRadius: 12, textAlign: "left", border: `1px solid ${on ? "var(--sky)" : "var(--border)"}`, background: on ? "color-mix(in srgb,var(--sky) 10%,var(--surface))" : "var(--surface2)", color: "var(--text)", cursor: "pointer" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: on ? "var(--sky)" : "var(--text)" }}>{t.label}{on ? " ✓" : ""}</div>
+              <div style={{ fontSize: 10.5, color: "var(--text2)", marginTop: 2 }}>{t.desc}</div>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 11, color: "var(--text2)", marginBottom: 10, lineHeight: 1.5 }}>{note}</div>
+      <Btn variant="sky" size="sm" onClick={onPreview} style={{ width: "100%" }}><IcoEye s={14}/> Preview sample</Btn>
+    </Card>
+  );
 };
 
 const MarksheetThemePicker = ({ showToast }) => {
@@ -4083,7 +4454,13 @@ export default function Home() {
                   </div>
                 </Card>
                 <InstallCard showToast={showToast}/>
+                <LayoutPicker title="Marksheet Layout" reg={MARKSHEET_LAYOUTS} store="edu_ms_layout" getKey={getMarksheetLayoutKey} showToast={showToast}
+                  note="Every layout prints the same information — only the design changes. Colour themes below tint the layout."
+                  onPreview={()=>{ const { student, project } = makeSampleMarksheet(); downloadMarksheet(student, project, showToast); }}/>
                 <MarksheetThemePicker showToast={showToast}/>
+                <LayoutPicker title="Tabulation Sheet Layout" reg={TAB_LAYOUTS} store="edu_tab_layout" getKey={getTabLayoutKey} showToast={showToast}
+                  note="Used for the Tabulation Sheet download on the Merit page. All layouts include every subject, totals, GPA, grade, merit and the Highest / Average / Pass % rows."
+                  onPreview={()=>downloadTabulationPDF(makeSampleTabulation(), showToast, "merit")}/>
                 <Btn variant="danger" onClick={signOut} style={{width:"100%"}}>Sign Out</Btn>
               </div>
             )}
