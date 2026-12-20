@@ -32,7 +32,7 @@ service cloud.firestore {
 
     // invitations: who a project was shared with
     match /sharedProjects/{shareId} {
-      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
+      allow create: if request.auth != null && (request.resource.data.ownerUid == request.auth.uid || isAdmin());
       allow read: if request.auth != null &&
         (resource.data.ownerUid == request.auth.uid || resource.data.email == request.auth.token.email) || isAdmin();
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid || isAdmin();

@@ -1237,7 +1237,10 @@ const TieBreakModal = ({ students, onClose, onSave, saving }) => {
 };
 
 // ─── Share modal: invite co-teachers by email ────────────────────────────────
-const ShareModal = ({ project, firebase, user, userData, showToast, onClose, onChanged }) => {
+const ShareModal = ({ project, firebase, user, userData, owner, showToast, onClose, onChanged }) => {
+  const ownerUid = owner?.uid || user.uid;
+  const ownerEmail = (owner?.email || user.email || "").toLowerCase();
+  const ownerName = owner?.name || userData?.name || user.email;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const list = project.collaborators || [];
@@ -1246,12 +1249,12 @@ const ShareModal = ({ project, firebase, user, userData, showToast, onClose, onC
     if (typeof navigator !== "undefined" && !navigator.onLine) return showToast("⚠ Go online to manage sharing");
     const em = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return showToast("⚠ Enter a valid email");
-    if (em === (user.email || "").toLowerCase()) return showToast("⚠ That's your own email");
+    if (em === ownerEmail) return showToast(owner ? "⚠ That's the project owner's email" : "⚠ That's your own email");
     if (list.includes(em)) return showToast("⚠ Already shared with this email");
     setBusy(true);
     try {
-      await firebase.db.addCollaborator(user.uid, project.id, em, {
-        projectName: project.examName, ownerName: userData?.name || user.email,
+      await firebase.db.addCollaborator(ownerUid, project.id, em, {
+        projectName: project.examName, ownerName,
       });
       onChanged([...list, em]); setEmail(""); showToast("✓ Shared with " + em);
     } catch (e) { showToast("✗ " + (e.message || "Could not share")); }
@@ -1261,7 +1264,7 @@ const ShareModal = ({ project, firebase, user, userData, showToast, onClose, onC
     if (typeof navigator !== "undefined" && !navigator.onLine) return showToast("⚠ Go online to manage sharing");
     setBusy(true);
     try {
-      await firebase.db.removeCollaborator(user.uid, project.id, em);
+      await firebase.db.removeCollaborator(ownerUid, project.id, em);
       onChanged(list.filter(x => x !== em)); showToast("✓ Access removed");
     } catch (e) { showToast("✗ " + (e.message || "Could not remove")); }
     setBusy(false);
@@ -1270,7 +1273,7 @@ const ShareModal = ({ project, firebase, user, userData, showToast, onClose, onC
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 9999, backdropFilter: "blur(6px)" }} onClick={onClose}>
       <div onClick={e => e.stopPropagation()} style={{ background: "var(--surface)", borderRadius: "22px 22px 0 0", padding: 20, width: "100%", maxWidth: 480, maxHeight: "82vh", overflowY: "auto", border: "1px solid var(--border)", borderBottom: "none", animation: "up 0.25s ease" }}>
-        <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--sky)", marginBottom: 4 }}>👥 Co-teachers</div>
+        <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--sky)", marginBottom: 4 }}>👥 Co-teachers{owner ? ` · owner ${owner.name || owner.email}` : ""}</div>
         <div style={{ fontWeight: 800, fontSize: 17, letterSpacing: "-0.02em", marginBottom: 4 }}>{project.examName}</div>
         <div style={{ fontSize: 11.5, color: "var(--text2)", marginBottom: 16, lineHeight: 1.55 }}>
           Invited teachers sign in with their own EduGrade account (using this email) and see this project under Home as "Shared". They can enter and edit marks, but can't rename, delete or share it.
@@ -3782,7 +3785,7 @@ export default function Home() {
       {showAdmin&&firebase&&<AdminPanel firebase={firebase} showToast={showToast} onClose={()=>setShowAdmin(false)} onOpenUser={openUserWorkspace}/>}
       {binOpen&&<BinModal items={bin} onRestore={restoreProject} onDelete={purgeProject} onEmpty={emptyBin} onClose={()=>setBinOpen(false)}/>}
       {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} onClose={()=>setStudentModal(null)}/>}
-      {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}}/>}
+      {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} owner={viewAs?{uid:viewAs.id,email:viewAs.email,name:viewAs.name}:null} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}}/>}
 
       <div className="app-shell" style={{maxWidth:520,margin:"0 auto",padding:"0 16px 120px",minHeight:"100vh"}}>
 
@@ -3889,7 +3892,7 @@ export default function Home() {
                       {!p.shared&&(
                         <div className="pcard-actions">
                           <button onClick={e=>{e.stopPropagation();setRenamingProject(p.id);setRenameValue(p.examName);}}><IcoPencil s={14}/> Rename</button>
-                          {!viewAs&&<button onClick={e=>{e.stopPropagation();setShareModal(p);}}><IcoUsers s={14}/> Share</button>}
+                          <button onClick={e=>{e.stopPropagation();setShareModal(p);}}><IcoUsers s={14}/> Share</button>
                           <button className="danger" onClick={e=>{e.stopPropagation();deleteProject(p.id);}}><IcoTrash s={14}/> Delete</button>
                         </div>
                       )}
