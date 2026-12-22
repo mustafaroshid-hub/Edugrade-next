@@ -1099,7 +1099,7 @@ const Segmented = ({ options, value, onChange }) => {
 };
 
 // ─── Student List Modal ───────────────────────────────────────────────────────
-const StudentListModal = ({ title, students, color, onClose }) => (
+const StudentListModal = ({ title, students, color, onClose, ranks, maxMarks, onPdf }) => (
   <div style={{
     position: "fixed", inset: 0, zIndex: 6000,
     background: "rgba(0,0,0,0.6)",
@@ -1153,12 +1153,17 @@ const StudentListModal = ({ title, students, color, onClose }) => (
             }}>{i + 1}</div>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-              <div style={{ color: "var(--text2)", fontSize: 11 }}>Roll: {s.roll}</div>
+              <div style={{ color: "var(--text2)", fontSize: 11 }}>Roll {s.roll}{ranks && ranks[String(s.roll)] ? ` · Merit #${ranks[String(s.roll)]}` : ""}{typeof s.total === "number" ? ` · ${Math.round(s.total)}` : ""}{maxMarks && pctOf(s.total, maxMarks) != null ? ` (${pctOf(s.total, maxMarks).toFixed(1)}%)` : ""}{s.gpa != null ? ` · GPA ${Number(s.gpa).toFixed(2)}` : ""}</div>
             </div>
             <Pill color={color}>{s.grade}</Pill>
           </div>
         ))}
       </div>
+      {onPdf && students.length > 0 && (
+        <div style={{ padding: "10px 14px 14px", borderTop: "1px solid var(--border)" }}>
+          <Btn variant="sky" size="sm" onClick={onPdf} style={{ width: "100%" }}><IcoDoc s={14}/> Download PDF</Btn>
+        </div>
+      )}
     </div>
   </div>
 );
@@ -2535,6 +2540,82 @@ const downloadMeritListPDF = async (project, showToast, sortMode = "roll") => {
   showToast("✓ Merit List PDF downloaded!");
 };
 // ─── PDF: Subject tabulation sheet (all students x all subjects) ─────────────
+// ─── Grade-wise student list PDF (A+, A, … with roll, merit, marks) ─────────
+const downloadGradeListPDF = async (project, showToast, grades) => {
+  if (!project?.students?.length) return showToast("⚠ No students to export");
+  const loadScript = (src) => new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+    const sc = document.createElement("script");
+    sc.src = src; sc.onload = res; sc.onerror = rej;
+    document.head.appendChild(sc);
+  });
+  showToast("⏳ Generating grade list…");
+  try {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
+  } catch { return showToast("✗ Could not load PDF library"); }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const maxMarks = getMaxMarks(project);
+  const ranks = getMeritRank(project.students);
+  const dist = {};
+  project.students.forEach(st => { dist[st.grade] = (dist[st.grade] || 0) + 1; });
+  const wanted = (grades && grades.length ? grades : gradeKeysOf(dist)).filter(g => dist[g]);
+  if (!wanted.length) return showToast("⚠ No students in the selected grades");
+  const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const DARK = [15, 28, 46], GREY = [100, 116, 132];
+  const dateTxt = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+
+  doc.setFillColor(...DARK); doc.rect(0, 0, W, 26, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(255, 255, 255);
+  doc.text(project.institution || "EduGrade", 12, 12);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(190, 205, 225);
+  doc.text(`Grade-wise Student List  ·  ${project.examName}${project.className ? "  ·  " + project.className : ""}`, 12, 19);
+  doc.text(dateTxt, W - 12, 19, { align: "right" });
+
+  // summary chips line
+  let y = 34;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor(...GREY);
+  doc.text(`${project.students.length} students  ·  ` + gradeKeysOf(dist).map(g => `${g}: ${dist[g]}`).join("   "), 12, y);
+  y += 6;
+
+  wanted.forEach((g) => {
+    const list = sortByMerit(project.students.filter(st => st.grade === g));
+    const col = hex(gradeColor(g));
+    if (y > H - 40) { doc.addPage(); y = 14; }
+    doc.setFillColor(...col); doc.roundedRect(12, y, W - 24, 8, 1.5, 1.5, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(255, 255, 255);
+    doc.text(`Grade ${g}`, 16, y + 5.6);
+    doc.text(`${list.length} student${list.length !== 1 ? "s" : ""}`, W - 16, y + 5.6, { align: "right" });
+    doc.autoTable({
+      startY: y + 10,
+      margin: { left: 12, right: 12, bottom: 16 },
+      head: [["Merit", "Roll", "Name", "Total", "%", "GPA", "Result"]],
+      body: list.map(st => {
+        const pc = pctOf(st.total, maxMarks);
+        return [`#${ranks[String(st.roll)]}`, st.roll, st.name, Math.round(st.total), pc == null ? "-" : pc.toFixed(1) + "%", Number(st.gpa).toFixed(2), st.status === "PASS" ? "Pass" : "Fail"];
+      }),
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 9, cellPadding: 2.2, lineColor: [218, 226, 236], lineWidth: 0.15, textColor: DARK, valign: "middle" },
+      headStyles: { fillColor: [238, 243, 249], textColor: DARK, fontStyle: "bold", fontSize: 8.5 },
+      alternateRowStyles: { fillColor: [250, 252, 254] },
+      columnStyles: { 0: { halign: "center", cellWidth: 16, fontStyle: "bold" }, 1: { halign: "center", cellWidth: 16 }, 2: { cellWidth: "auto" }, 3: { halign: "center", cellWidth: 20 }, 4: { halign: "center", cellWidth: 20 }, 5: { halign: "center", cellWidth: 16 }, 6: { halign: "center", cellWidth: 18 } },
+      didParseCell: (d) => { if (d.section === "body" && d.column.index === 6 && d.cell.raw === "Fail") { d.cell.styles.textColor = [220, 38, 38]; d.cell.styles.fontStyle = "bold"; } },
+    });
+    y = doc.lastAutoTable.finalY + 9;
+  });
+
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...GREY);
+    doc.text(`EduGrade  ·  Page ${i} of ${pages}`, W / 2, H - 7, { align: "center" });
+  }
+  const label = wanted.length === 1 ? "Grade_" + wanted[0].replace("+", "plus") : "Grade_Lists";
+  doc.save(`${project.examName.replace(/\s+/g, "_")}_${label}.pdf`);
+  showToast("✓ Grade list downloaded!");
+};
+
 const downloadTabulationPDF = async (project, showToast, sortMode = "roll", opts = {}) => {
   if (!project?.students?.length) return showToast("⚠ No students to export");
   showToast("⏳ Generating tabulation sheet…");
@@ -3104,6 +3185,7 @@ export default function Home() {
   const [formErr,  setFormErr]  = useState(false);
   const [openSub,  setOpenSub]  = useState(null);
   const [statTab,  setStatTab]  = useState("overview");
+  const [gradeSel, setGradeSel] = useState(null);
   useEffect(()=>{ if(!undo) return; const t=setTimeout(()=>setUndo(null),6000); return ()=>clearTimeout(t); },[undo]);
   const [showAdmin,setShowAdmin]= useState(false);
   const [viewAs,setViewAs]=useState(null);
@@ -3784,7 +3866,7 @@ export default function Home() {
       {isAccountBlocked&&<BlockedModal onSignOut={signOut}/>}
       {showAdmin&&firebase&&<AdminPanel firebase={firebase} showToast={showToast} onClose={()=>setShowAdmin(false)} onOpenUser={openUserWorkspace}/>}
       {binOpen&&<BinModal items={bin} onRestore={restoreProject} onDelete={purgeProject} onEmpty={emptyBin} onClose={()=>setBinOpen(false)}/>}
-      {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} onClose={()=>setStudentModal(null)}/>}
+      {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} ranks={activeProject?getMeritRank(activeProject.students):null} maxMarks={activeProject?getMaxMarks(activeProject):null} onPdf={studentModal.grade&&activeProject?()=>downloadGradeListPDF(activeProject,showToast,[studentModal.grade]):null} onClose={()=>setStudentModal(null)}/>}
       {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} owner={viewAs?{uid:viewAs.id,email:viewAs.email,name:viewAs.name}:null} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}}/>}
 
       <div className="app-shell" style={{maxWidth:520,margin:"0 auto",padding:"0 16px 120px",minHeight:"100vh"}}>
@@ -4431,7 +4513,24 @@ export default function Home() {
 
                       {statTab==="grades"&&<>
 
-                      <GradeOverviewCard dist={gradeDistrib} total={total} tops={Object.fromEntries(Object.keys(gradeDistrib).map(g=>{const gs=activeProject.students.filter(s=>s.grade===g);const mx=Math.max(...gs.map(s=>s.total||0));const ts=gs.filter(s=>(s.total||0)===mx);return [g,ts.length?`${ts.map(s=>s.name).join(", ")} · ${mx}`:null];}))} onView={(g)=>setStudentModal({title:`Grade ${g}`,students:activeProject.students.filter(s=>s.grade===g),color:gradeColor(g)})}/>
+                      <GradeOverviewCard dist={gradeDistrib} total={total} tops={Object.fromEntries(Object.keys(gradeDistrib).map(g=>{const gs=activeProject.students.filter(s=>s.grade===g);const mx=Math.max(...gs.map(s=>s.total||0));const ts=gs.filter(s=>(s.total||0)===mx);return [g,ts.length?`${ts.map(s=>s.name).join(", ")} · ${mx}`:null];}))} onView={(g)=>setStudentModal({title:`Grade ${g}`,grade:g,students:sortByMerit(activeProject.students.filter(s=>s.grade===g)),color:gradeColor(g)})}/>
+
+                      {total>0&&(()=>{
+                        const gk=gradeKeysOf(gradeDistrib); const sel=gradeSel||gk; const on=(g)=>sel.includes(g);
+                        const nSel=sel.filter(g=>gradeDistrib[g]).reduce((a,g)=>a+gradeDistrib[g],0);
+                        return(
+                          <Card style={{marginBottom:14,borderRadius:14}}>
+                            <div style={{fontWeight:700,fontSize:13.5}}>Grade-wise list (PDF)</div>
+                            <div style={{fontSize:11,color:"var(--text2)",margin:"2px 0 12px"}}>Roll, merit position, marks, % and GPA for each grade. Tap grades to choose.</div>
+                            <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:12}}>
+                              {gk.map(g=>(
+                                <button key={g} className="chip" data-on={on(g)?"1":"0"} style={{"--cc":gradeColor(g)}} onClick={()=>setGradeSel(on(g)?(sel.length>1?sel.filter(x=>x!==g):sel):[...sel,g])}>{g} · {gradeDistrib[g]}</button>
+                              ))}
+                            </div>
+                            <Btn variant="sky" size="sm" style={{width:"100%"}} onClick={()=>downloadGradeListPDF(activeProject,showToast,sel)}><IcoDoc s={14}/> Download PDF · {nSel} student{nSel!==1?"s":""}</Btn>
+                          </Card>
+                        );
+                      })()}
 
                       {total>0&&(
                         <Card style={{marginBottom:14,borderRadius:14}}>
