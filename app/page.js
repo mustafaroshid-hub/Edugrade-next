@@ -4116,25 +4116,22 @@ export default function Home() {
                                 </div>
                               </div>
 
-                              <div className="acc" data-open={collapsedSubs[si]?"0":"1"}><div className="acc-in"><div style={{padding:"10px 12px",display:"flex",flexDirection:"column",gap:7}}>
+                              <div className="acc" data-open={collapsedSubs[si]?"0":"1"}><div className="acc-in"><div style={{padding:"10px 12px 12px",display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(88px,1fr))",gap:8,alignItems:"end"}}>
                                 {Array(na).fill(null).map((_,ai)=>(
-                                  <div key={ai} style={{display:"flex",alignItems:"center",gap:10}}>
-                                    <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>Assignment {ai+1}</span>
-                                    <input type="number" placeholder="0" min={0} max={aoof} value={(entry.assignments||[])[ai]??""} onChange={e=>{setSubjectEntries(prev=>prev.map((en,s)=>{if(s!==si)return en;const a=[...(en.assignments||[])];a[ai]=clampMark(e.target.value,aoof);return{...en,assignments:a};}));}} style={{flex:1,textAlign:"center"}}/>
-                                    <span style={{fontSize:11,color:"var(--text3)",minWidth:28}}>/{aoof}</span>
+                                  <div key={ai} style={{display:"flex",flexDirection:"column",gap:4}}>
+                                    <span style={{fontSize:10.5,color:"var(--text2)",fontWeight:600,whiteSpace:"nowrap"}}>Assign. {ai+1} <span style={{color:"var(--text3)",fontWeight:500}}>/{aoof}</span></span>
+                                    <input type="number" placeholder="0" min={0} max={aoof} value={(entry.assignments||[])[ai]??""} onChange={e=>{setSubjectEntries(prev=>prev.map((en,s)=>{if(s!==si)return en;const a=[...(en.assignments||[])];a[ai]=clampMark(e.target.value,aoof);return{...en,assignments:a};}));}} style={{width:"100%",textAlign:"center"}}/>
                                   </div>
                                 ))}
-                                <div style={{display:"flex",alignItems:"center",gap:10}}>
-                                  <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>MCQ / Oral</span>
-                                  <input type="number" placeholder="0" min={0} value={entry.mcq??""} onChange={e=>setSubjectEntries(prev=>prev.map((en,s)=>s===si?{...en,mcq:clampMark(e.target.value,ss.examFull||100)}:en))} style={{flex:1,textAlign:"center"}}/>
-                                  <span style={{fontSize:11,color:"var(--text3)",minWidth:28}}>/{ss.examFull||100}</span>
+                                <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                                  <span style={{fontSize:10.5,color:"var(--text2)",fontWeight:600,whiteSpace:"nowrap"}}>MCQ/Oral <span style={{color:"var(--text3)",fontWeight:500}}>/{ss.examFull||100}</span></span>
+                                  <input type="number" placeholder="0" min={0} value={entry.mcq??""} onChange={e=>setSubjectEntries(prev=>prev.map((en,s)=>s===si?{...en,mcq:clampMark(e.target.value,ss.examFull||100)}:en))} style={{width:"100%",textAlign:"center"}}/>
                                 </div>
-                                <div style={{display:"flex",alignItems:"center",gap:10}}>
-                                  <span style={{fontSize:11.5,color:"var(--text2)",fontWeight:600,minWidth:90}}>CQ / Written</span>
-                                  <input type="number" placeholder="0" min={0} value={entry.cq??""} onChange={e=>setSubjectEntries(prev=>prev.map((en,s)=>s===si?{...en,cq:clampMark(e.target.value,ss.examFull||100)}:en))} style={{flex:1,textAlign:"center"}}/>
-                                  <span style={{fontSize:11,color:"var(--text3)",minWidth:28}}>/{ss.examFull||100}</span>
+                                <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                                  <span style={{fontSize:10.5,color:"var(--text2)",fontWeight:600,whiteSpace:"nowrap"}}>CQ/Written <span style={{color:"var(--text3)",fontWeight:500}}>/{ss.examFull||100}</span></span>
+                                  <input type="number" placeholder="0" min={0} value={entry.cq??""} onChange={e=>setSubjectEntries(prev=>prev.map((en,s)=>s===si?{...en,cq:clampMark(e.target.value,ss.examFull||100)}:en))} style={{width:"100%",textAlign:"center"}}/>
                                 </div>
-                                <div style={{borderTop:"1px solid var(--border)",paddingTop:9,marginTop:2,display:TCH?"block":"none"}}>
+                                <div style={{gridColumn:"1 / -1",borderTop:"1px solid var(--border)",paddingTop:9,marginTop:2,display:TCH?"block":"none"}}>
                                   <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
                                     {[
                                       {l:"Assign",v:`${r.assignTotal}/${na*aoof}`,c:"#818cf8"},
@@ -4158,9 +4155,6 @@ export default function Home() {
                                     </div>
                                   </div>
                                 </div>
-                                {si<(activeProject.subjectCount||0)-1&&(
-                                  <button type="button" onClick={()=>{setCollapsedSubs(p=>({...p,[si]:true,[si+1]:false}));setTimeout(()=>{const el=document.getElementById("subj-"+(si+1));if(el)el.scrollIntoView({behavior:"smooth",block:"start"});},80);}} style={{alignSelf:"flex-end",marginTop:2,background:"none",border:"none",color:"var(--sky)",fontWeight:700,fontSize:12,padding:"4px 2px"}}>Next subject →</button>
-                                )}
                               </div></div></div>
                             </div>
                           );
