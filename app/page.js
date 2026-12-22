@@ -239,6 +239,9 @@ const GlobalStyle = ({ dark, accent = "sky", textScale = 1 }) => {
       background: linear-gradient(135deg, var(--sky2), var(--sky3));
       box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--sky) 70%, transparent), 0 2px 6px rgba(0,0,0,0.3);
     }
+    .save-bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 20; margin: 0 -4px; padding: 12px 4px 2px;
+      background: linear-gradient(to top, var(--surface) 62%, transparent); }
+    @media (min-width: 1024px) { .save-bar { bottom: 12px; } }
     @media (min-width: 1024px) {
       nav.dock {
         top: 0 !important; bottom: 0 !important; right: auto !important; left: 0; width: 232px;
@@ -1250,7 +1253,9 @@ const TieBreakModal = ({ students, onClose, onSave, saving }) => {
 };
 
 // ─── Share modal: invite co-teachers by email ────────────────────────────────
-const ShareModal = ({ project, firebase, user, userData, owner, showToast, onClose, onChanged }) => {
+const ShareModal = ({ project, firebase, user, userData, owner, showToast, onClose, onChanged, onToken }) => {
+  const [showQr, setShowQr] = useState(false);
+  const qrRef = useRef(null);
   const ownerUid = owner?.uid || user.uid;
   const ownerEmail = (owner?.email || user.email || "").toLowerCase();
   const ownerName = owner?.name || userData?.name || user.email;
@@ -1283,6 +1288,39 @@ const ShareModal = ({ project, firebase, user, userData, owner, showToast, onClo
     setBusy(false);
   };
 
+  const token = project.shareToken || "";
+  const link = token && typeof window !== "undefined" ? `${window.location.origin}/?join=${ownerUid}.${project.id}.${token}&n=${encodeURIComponent(ownerName || "")}` : "";
+  const makeLink = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return showToast("⚠ Go online to manage sharing");
+    const a = new Uint8Array(12); crypto.getRandomValues(a);
+    const t = Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+    setBusy(true);
+    try { await firebase.db.setShareToken(ownerUid, project.id, t); onToken(t); showToast("✓ Invite link created"); }
+    catch (e) { showToast("✗ " + (e.message || "Could not create link")); }
+    setBusy(false);
+  };
+  const stopLink = async () => {
+    setBusy(true);
+    try { await firebase.db.setShareToken(ownerUid, project.id, ""); onToken(""); setShowQr(false); showToast("✓ Link turned off"); }
+    catch (e) { showToast("✗ " + (e.message || "Could not turn off")); }
+    setBusy(false);
+  };
+  const copyLink = async () => { try { await navigator.clipboard.writeText(link); showToast("✓ Link copied"); } catch { showToast("⚠ Copy failed — select and copy manually"); } };
+  const shareLink = async () => { try { if (navigator.share) await navigator.share({ title: project.examName, text: `Join "${project.examName}" on EduGrade`, url: link }); else await copyLink(); } catch {} };
+  useEffect(() => {
+    if (!showQr || !link) return;
+    let dead = false;
+    (async () => {
+      try {
+        if (!window.QRCode) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        if (dead || !qrRef.current) return;
+        qrRef.current.innerHTML = "";
+        new window.QRCode(qrRef.current, { text: link, width: 168, height: 168, correctLevel: window.QRCode.CorrectLevel.M });
+      } catch { if (qrRef.current) qrRef.current.textContent = "QR unavailable offline"; }
+    })();
+    return () => { dead = true; };
+  }, [showQr, link]);
+
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 9999, backdropFilter: "blur(6px)" }} onClick={onClose}>
       <div onClick={e => e.stopPropagation()} style={{ background: "var(--surface)", borderRadius: "22px 22px 0 0", padding: 20, width: "100%", maxWidth: 480, maxHeight: "82vh", overflowY: "auto", border: "1px solid var(--border)", borderBottom: "none", animation: "up 0.25s ease" }}>
@@ -1294,6 +1332,24 @@ const ShareModal = ({ project, firebase, user, userData, owner, showToast, onClo
         <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           <input type="email" placeholder="teacher@example.com" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
           <Btn onClick={add} loading={busy} style={{ whiteSpace: "nowrap" }}>Invite</Btn>
+        </div>
+        <div style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 14, padding: 12, marginBottom: 16 }}>
+          <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 2 }}>Invite link</div>
+          <div style={{ fontSize: 11, color: "var(--text2)", marginBottom: 10, lineHeight: 1.5 }}>Anyone who opens the link and signs in gets co-teacher access. Turn it off any time.</div>
+          {!token ? (
+            <Btn variant="secondary" size="sm" loading={busy} onClick={makeLink} style={{ width: "100%" }}>Create invite link</Btn>
+          ) : (
+            <>
+              <input readOnly value={link} onFocus={e => e.target.select()} style={{ fontSize: 11, marginBottom: 8 }} />
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <Btn size="sm" onClick={copyLink}>Copy</Btn>
+                <Btn variant="secondary" size="sm" onClick={shareLink}>Share…</Btn>
+                <Btn variant="secondary" size="sm" onClick={() => setShowQr(v => !v)}>{showQr ? "Hide QR" : "QR code"}</Btn>
+                <Btn variant="danger" size="sm" disabled={busy} onClick={stopLink}>Turn off</Btn>
+              </div>
+              {showQr && <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}><div ref={qrRef} style={{ background: "#fff", padding: 8, borderRadius: 10, minHeight: 40, color: "#333", fontSize: 12 }} /></div>}
+            </>
+          )}
         </div>
         <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text2)", marginBottom: 8 }}>Has access ({list.length})</div>
         {list.length === 0 ? (
@@ -2863,6 +2919,24 @@ const useFirebase = () => {
             email, ownerUid, projectId, ...meta, createdAt: new Date().toISOString(),
           });
         });
+      fbDb.setShareToken = (ownerUid, projectId, token) =>
+        import('firebase/firestore').then(({ doc, updateDoc }) =>
+          updateDoc(doc(db, "users", ownerUid, "projects", projectId), { shareToken: token || "" }));
+      fbDb.joinByLink = (ownerUid, projectId, token, email, meta) =>
+        import('firebase/firestore').then(async ({ doc, updateDoc, arrayUnion, getDoc, addDoc, collection, query, where, getDocs }) => {
+          const ref = doc(db, "users", ownerUid, "projects", projectId);
+          await updateDoc(ref, { collaborators: arrayUnion(email), joinToken: token });
+          const pd = await getDoc(ref);
+          let exists = false;
+          try {
+            const q = await getDocs(query(collection(db, "sharedProjects"), where("email", "==", email), where("ownerUid", "==", ownerUid), where("projectId", "==", projectId)));
+            exists = !q.empty;
+          } catch {}
+          if (!exists) await addDoc(collection(db, "sharedProjects"), {
+            email, ownerUid, projectId, projectName: pd.exists() ? (pd.data().examName || "") : "",
+            ownerName: (meta && meta.ownerName) || "", joinToken: token, createdAt: new Date().toISOString(),
+          });
+        });
       fbDb.removeCollaborator = (ownerUid, projectId, email) =>
         import('firebase/firestore').then(async ({ doc, updateDoc, arrayRemove, collection, query, where, getDocs, deleteDoc }) => {
           await updateDoc(doc(db, "users", ownerUid, "projects", projectId), { collaborators: arrayRemove(email) });
@@ -3030,6 +3104,18 @@ export default function Home() {
           setBin(keepBin);
           let sharedList=[];
           try{
+            try{
+              const qp=new window.URLSearchParams(window.location.search);
+              const jp=qp.get("join");
+              if(jp){
+                const [ouid,pid,tok]=jp.split(".");
+                if(ouid&&pid&&tok&&ouid!==u.uid){
+                  try{ await firebase.db.joinByLink(ouid,pid,tok,(u.email||"").toLowerCase(),{ownerName:qp.get("n")||""}); showToast("✓ Project added under Shared"); }
+                  catch(e){ showToast("✗ This invite link is invalid or turned off"); }
+                }
+                window.history.replaceState(window.history.state,"",window.location.pathname);
+              }
+            }catch{}
             const shares=await firebase.db.listSharedWithMe((u.email||"").toLowerCase());
             const loaded=await Promise.all(shares.map(async sh=>{
               try{
@@ -3379,6 +3465,14 @@ export default function Home() {
   const [accent, setAccent] = useState("sky");
   const [textSize, setTextSize] = useState("normal");     // "normal" | "large" | "xl"
   const [collapsedSubs, setCollapsedSubs] = useState({});
+  const enterNext = (e) => {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    const root = e.target.closest(".card"); if (!root) return;
+    const ins = [...root.querySelectorAll("input")].filter(i => i.offsetParent !== null && !i.disabled);
+    const k = ins.indexOf(e.target);
+    if (k >= 0 && k < ins.length - 1) ins[k + 1].focus(); else e.target.blur();
+  };
   const [projectQuery, setProjectQuery] = useState("");
   const [projectSort, setProjectSort] = useState("default");
   useEffect(() => {
@@ -3630,7 +3724,7 @@ export default function Home() {
       {showAdmin&&firebase&&<AdminPanel firebase={firebase} showToast={showToast} onClose={()=>setShowAdmin(false)} onOpenUser={openUserWorkspace}/>}
       {binOpen&&<BinModal items={bin} onRestore={restoreProject} onDelete={purgeProject} onEmpty={emptyBin} onClose={()=>setBinOpen(false)}/>}
       {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} ranks={activeProject?getMeritRank(activeProject.students):null} maxMarks={activeProject?getMaxMarks(activeProject):null} sort={studentModal.grade?gradeSort:undefined} onSort={studentModal.grade?setGradeSort:undefined} onPdf={studentModal.grade&&activeProject?()=>downloadGradeListPDF(activeProject,showToast,[studentModal.grade],gradeSort):null} onClose={()=>setStudentModal(null)}/>}
-      {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} owner={viewAs?{uid:viewAs.id,email:viewAs.email,name:viewAs.name}:null} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}}/>}
+      {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} owner={viewAs?{uid:viewAs.id,email:viewAs.email,name:viewAs.name}:null} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}} onToken={(t)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,shareToken:t}:p));setShareModal(m=>m?{...m,shareToken:t}:m);}}/>}
 
       <div className="app-shell" style={{maxWidth:520,margin:"0 auto",padding:"0 16px 120px",minHeight:"100vh"}}>
 
@@ -3953,12 +4047,13 @@ export default function Home() {
                         let nextRoll=1; while(rolls.has(String(nextRoll))) nextRoll++;
                         const n=activeProject.subjectCount||0;
                         const allCollapsed=n>0&&Array.from({length:n}).every((_,i)=>collapsedSubs[i]);
+                        const filled=(subjectEntries||[]).slice(0,n).filter(en=>en&&((en.assignments||[]).some(v=>v!==""&&v!=null)||(en.mcq!==""&&en.mcq!=null)||(en.cq!==""&&en.cq!=null))).length;
                         return(
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:14}}>
                             <div>
                               <div style={{fontWeight:700,fontSize:14,letterSpacing:"-0.01em"}}>+ Add / Update Student</div>
                               <div style={{fontSize:11,color:"var(--text2)",marginTop:3}}>
-                                {activeProject.students.length} saved
+                                {activeProject.students.length} saved{n>0&&<> · <b style={{color:filled===n?"var(--green)":"var(--text2)"}}>{filled}/{n} subjects filled</b></>}
                                 {activeProject.students.length>0&&<> · <button onClick={()=>setRoll(String(nextRoll))} style={{border:"none",background:"none",color:"var(--sky)",fontWeight:700,fontSize:11,padding:0}}>Next roll: {nextRoll}</button></>}
                               </div>
                             </div>
@@ -3966,7 +4061,7 @@ export default function Home() {
                           </div>
                         );
                       })()}
-                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
+                      <div onKeyDown={enterNext} style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
                         <div><Label>Student Name</Label>
                           <input placeholder="Full name" value={studentName} className={formErr&&!studentName.trim()?"err":undefined} aria-invalid={formErr&&!studentName.trim()} onChange={e=>setStudentName(e.target.value)}/>
                         </div>
@@ -3976,7 +4071,7 @@ export default function Home() {
                       </div>
 
                       {/* Per-subject entry */}
-                      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>
+                      <div onKeyDown={enterNext} style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>
                         {(()=>{
                           const typed=subjectEntries.some(en=>(en.assignments||[]).some(v=>v!==""&&v!=null)||(en.mcq!==""&&en.mcq!=null)||(en.cq!==""&&en.cq!=null));
                           if(!typed) return null;
@@ -4002,7 +4097,7 @@ export default function Home() {
                           const subFull=Number(ss.caFull)+((Number(ss.examPct)||70)/100)*Number(ss.examFull||100);
 
                           return(
-                            <div key={si} style={{borderTop:"1px solid var(--border)",overflow:"hidden"}}>
+                            <div key={si} id={"subj-"+si} style={{borderTop:"1px solid var(--border)",overflow:"hidden",scrollMarginTop:70}}>
                               {/* Subject header */}
                               <div onClick={()=>setCollapsedSubs(p=>({...p,[si]:!p[si]}))} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setCollapsedSubs(p=>({...p,[si]:!p[si]}));}}} role="button" tabIndex={0} aria-expanded={!collapsedSubs[si]} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 14px",borderBottom:collapsedSubs[si]?"none":"1px solid var(--border)",background:"var(--surface3)",cursor:"pointer",userSelect:"none"}}>
                                 <div style={{fontWeight:700,fontSize:13,display:"flex",alignItems:"center",gap:8}}>
@@ -4063,13 +4158,16 @@ export default function Home() {
                                     </div>
                                   </div>
                                 </div>
+                                {si<(activeProject.subjectCount||0)-1&&(
+                                  <button type="button" onClick={()=>{setCollapsedSubs(p=>({...p,[si]:true,[si+1]:false}));setTimeout(()=>{const el=document.getElementById("subj-"+(si+1));if(el)el.scrollIntoView({behavior:"smooth",block:"start"});},80);}} style={{alignSelf:"flex-end",marginTop:2,background:"none",border:"none",color:"var(--sky)",fontWeight:700,fontSize:12,padding:"4px 2px"}}>Next subject →</button>
+                                )}
                               </div></div></div>
                             </div>
                           );
                         })}
                       </div>
 
-                      <Btn onClick={addStudent} loading={saving} style={{width:"100%"}}>+ Add Student</Btn>
+                      <div className="save-bar"><Btn onClick={addStudent} loading={saving} style={{width:"100%"}}>+ Add Student</Btn></div>
                     </Card>
 
                     {/* Search */}

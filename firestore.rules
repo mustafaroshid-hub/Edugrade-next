@@ -21,7 +21,14 @@ service cloud.firestore {
         // co-teachers may only change marks / subject order, nothing else
         allow update: if request.auth.uid == userId || isAdmin() ||
           (isCollab() && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['students', 'subjectNames', 'subjectSettings']));
+            .hasOnly(['students', 'subjectNames', 'subjectSettings'])) ||
+          // joining through an invite link: knows the project's current shareToken
+          (request.auth != null && request.auth.token.email != null &&
+            resource.data.get('shareToken', '') != '' &&
+            request.resource.data.get('joinToken', '') == resource.data.shareToken &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['collaborators', 'joinToken']) &&
+            request.auth.token.email.lower() in request.resource.data.collaborators &&
+            request.resource.data.collaborators.size() <= resource.data.get('collaborators', []).size() + 1);
       }
     }
 
@@ -32,7 +39,11 @@ service cloud.firestore {
 
     // invitations: who a project was shared with
     match /sharedProjects/{shareId} {
-      allow create: if request.auth != null && (request.resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null && (request.resource.data.ownerUid == request.auth.uid || isAdmin() ||
+        (request.resource.data.email == request.auth.token.email.lower() &&
+         request.resource.data.get('joinToken', '') != '' &&
+         get(/databases/$(database)/documents/users/$(request.resource.data.ownerUid)/projects/$(request.resource.data.projectId))
+           .data.get('shareToken', '') == request.resource.data.joinToken));
       allow read: if request.auth != null &&
         (resource.data.ownerUid == request.auth.uid || resource.data.email == request.auth.token.email) || isAdmin();
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid || isAdmin();
