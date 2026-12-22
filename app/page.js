@@ -1099,7 +1099,9 @@ const Segmented = ({ options, value, onChange }) => {
 };
 
 // ─── Student List Modal ───────────────────────────────────────────────────────
-const StudentListModal = ({ title, students, color, onClose, ranks, maxMarks, onPdf }) => (
+const StudentListModal = ({ title, students: studentsIn, color, onClose, ranks, maxMarks, onPdf, sort, onSort }) => {
+  const students = onSort ? [...studentsIn].sort(sort === "roll" ? rollCompare : meritCompare) : studentsIn;
+  return (
   <div style={{
     position: "fixed", inset: 0, zIndex: 6000,
     background: "rgba(0,0,0,0.6)",
@@ -1134,6 +1136,11 @@ const StudentListModal = ({ title, students, color, onClose, ranks, maxMarks, on
           fontSize: 17, display: "flex", alignItems: "center", justifyContent: "center",
         }}>×</button>
       </div>
+      {onSort && students.length > 1 && (
+        <div style={{ padding: "10px 14px 0" }}>
+          <Segmented value={sort} onChange={onSort} options={[{ value: "merit", label: "By merit" }, { value: "roll", label: "By roll" }]} />
+        </div>
+      )}
       <div style={{ flex: 1, overflowY: "auto", padding: 14 }}>
         {students.length === 0 ? (
           <div style={{ textAlign: "center", color: "var(--text2)", padding: "30px 0", fontSize: 13 }}>
@@ -1166,7 +1173,8 @@ const StudentListModal = ({ title, students, color, onClose, ranks, maxMarks, on
       )}
     </div>
   </div>
-);
+  );
+};
 
 // ─── Tie-break modal: manually order students with identical GPA + total ─────
 const TieBreakModal = ({ students, onClose, onSave, saving }) => {
@@ -2541,7 +2549,7 @@ const downloadMeritListPDF = async (project, showToast, sortMode = "roll") => {
 };
 // ─── PDF: Subject tabulation sheet (all students x all subjects) ─────────────
 // ─── Grade-wise student list PDF (A+, A, … with roll, merit, marks) ─────────
-const downloadGradeListPDF = async (project, showToast, grades) => {
+const downloadGradeListPDF = async (project, showToast, grades, sortMode = "merit") => {
   if (!project?.students?.length) return showToast("⚠ No students to export");
   const loadScript = (src) => new Promise((res, rej) => {
     if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
@@ -2571,7 +2579,7 @@ const downloadGradeListPDF = async (project, showToast, grades) => {
   doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(255, 255, 255);
   doc.text(project.institution || "EduGrade", 12, 12);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(190, 205, 225);
-  doc.text(`Grade-wise Student List  ·  ${project.examName}${project.className ? "  ·  " + project.className : ""}`, 12, 19);
+  doc.text(`Grade-wise Student List  ·  ${project.examName}${project.className ? "  ·  " + project.className : ""}  ·  Sorted by ${sortMode === "roll" ? "Roll" : "Merit"}`, 12, 19);
   doc.text(dateTxt, W - 12, 19, { align: "right" });
 
   // summary chips line
@@ -2581,7 +2589,7 @@ const downloadGradeListPDF = async (project, showToast, grades) => {
   y += 6;
 
   wanted.forEach((g) => {
-    const list = sortByMerit(project.students.filter(st => st.grade === g));
+    const list = sortMode === "roll" ? project.students.filter(st => st.grade === g).sort(rollCompare) : sortByMerit(project.students.filter(st => st.grade === g));
     const col = hex(gradeColor(g));
     if (y > H - 40) { doc.addPage(); y = 14; }
     doc.setFillColor(...col); doc.roundedRect(12, y, W - 24, 8, 1.5, 1.5, "F");
@@ -3186,6 +3194,7 @@ export default function Home() {
   const [openSub,  setOpenSub]  = useState(null);
   const [statTab,  setStatTab]  = useState("overview");
   const [gradeSel, setGradeSel] = useState(null);
+  const [gradeSort, setGradeSort] = useState("merit");
   useEffect(()=>{ if(!undo) return; const t=setTimeout(()=>setUndo(null),6000); return ()=>clearTimeout(t); },[undo]);
   const [showAdmin,setShowAdmin]= useState(false);
   const [viewAs,setViewAs]=useState(null);
@@ -3866,7 +3875,7 @@ export default function Home() {
       {isAccountBlocked&&<BlockedModal onSignOut={signOut}/>}
       {showAdmin&&firebase&&<AdminPanel firebase={firebase} showToast={showToast} onClose={()=>setShowAdmin(false)} onOpenUser={openUserWorkspace}/>}
       {binOpen&&<BinModal items={bin} onRestore={restoreProject} onDelete={purgeProject} onEmpty={emptyBin} onClose={()=>setBinOpen(false)}/>}
-      {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} ranks={activeProject?getMeritRank(activeProject.students):null} maxMarks={activeProject?getMaxMarks(activeProject):null} onPdf={studentModal.grade&&activeProject?()=>downloadGradeListPDF(activeProject,showToast,[studentModal.grade]):null} onClose={()=>setStudentModal(null)}/>}
+      {studentModal&&<StudentListModal title={studentModal.title} students={studentModal.students} color={studentModal.color} ranks={activeProject?getMeritRank(activeProject.students):null} maxMarks={activeProject?getMaxMarks(activeProject):null} sort={studentModal.grade?gradeSort:undefined} onSort={studentModal.grade?setGradeSort:undefined} onPdf={studentModal.grade&&activeProject?()=>downloadGradeListPDF(activeProject,showToast,[studentModal.grade],gradeSort):null} onClose={()=>setStudentModal(null)}/>}
       {shareModal&&firebase&&<ShareModal project={shareModal} firebase={firebase} user={user} userData={userData} owner={viewAs?{uid:viewAs.id,email:viewAs.email,name:viewAs.name}:null} showToast={showToast} onClose={()=>setShareModal(null)} onChanged={(list)=>{setProjects(prev=>prev.map(p=>p.id===shareModal.id?{...p,collaborators:list}:p));setShareModal(m=>m?{...m,collaborators:list}:m);}}/>}
 
       <div className="app-shell" style={{maxWidth:520,margin:"0 auto",padding:"0 16px 120px",minHeight:"100vh"}}>
@@ -4527,7 +4536,8 @@ export default function Home() {
                                 <button key={g} className="chip" data-on={on(g)?"1":"0"} style={{"--cc":gradeColor(g)}} onClick={()=>setGradeSel(on(g)?(sel.length>1?sel.filter(x=>x!==g):sel):[...sel,g])}>{g} · {gradeDistrib[g]}</button>
                               ))}
                             </div>
-                            <Btn variant="sky" size="sm" style={{width:"100%"}} onClick={()=>downloadGradeListPDF(activeProject,showToast,sel)}><IcoDoc s={14}/> Download PDF · {nSel} student{nSel!==1?"s":""}</Btn>
+                            <div style={{marginBottom:12}}><Segmented value={gradeSort} onChange={setGradeSort} options={[{value:"merit",label:"Sort by merit"},{value:"roll",label:"Sort by roll"}]}/></div>
+                            <Btn variant="sky" size="sm" style={{width:"100%"}} onClick={()=>downloadGradeListPDF(activeProject,showToast,sel,gradeSort)}><IcoDoc s={14}/> Download PDF · {nSel} student{nSel!==1?"s":""}</Btn>
                           </Card>
                         );
                       })()}
