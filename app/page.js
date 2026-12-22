@@ -1705,7 +1705,7 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const DARK = [15, 28, 46], GREY = [100, 116, 132], MGREY = [205, 210, 218], WHITE = [255, 255, 255];
   const GREEN = [16, 185, 129], RED = [239, 68, 68];
-  const defaults = { banner: [12, 74, 110], compact: [67, 56, 202], sidebar: [4, 120, 87], minimal: [51, 65, 85], bars: [10, 29, 54], certificate: [161, 98, 7] };
+  const defaults = { classic: [30, 58, 138], banner: [12, 74, 110], compact: [67, 56, 202], sidebar: [4, 120, 87], minimal: [51, 65, 85], bars: [10, 29, 54], certificate: [161, 98, 7] };
   const AC = v === "certificate" ? defaults.certificate : (T.accent || defaults[v]);
   const tint = (c, t) => c.map(x => Math.round(x + (255 - x) * t));
   const serif = v === "certificate" ? "times" : "helvetica";
@@ -1735,22 +1735,24 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
   const info = [
     ["Student Name", student.name], ["Class", className || "—"], ["Roll No", String(student.roll)],
     ["Total Subjects", String(subjectNames.length)], ["Total Marks", String(maxTotal)],
+    ["Result", student.status === "PASS" ? "PASSED" : "FAILED"],
   ];
+  const hi = subjectNames.map((_, i) => Math.round(Math.max(0, ...project.students.map(st => Number(((st.subjectResults || [])[i] || {}).ab) || 0))));
   const setT = (c) => doc.setTextColor(...c);
 
   // grade interval table
   const drawGI = (x, y, w, dark) => {
-    const rh = 4.4, c1 = x + w * 0.27, c2 = x + w * 0.66, c3 = x + w * 0.9;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); setT(dark ? WHITE : DARK);
-    doc.text("Grade Interval", x, y - 1.2);
+    const rh = 4.8, c1 = x + w * 0.27, c2 = x + w * 0.66, c3 = x + w * 0.9;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); setT(dark ? WHITE : DARK);
+    doc.text("Grade Interval", x, y - 1.4);
     doc.setFillColor(...(dark ? tint(AC, 0.0).map(q => Math.min(255, q + 40)) : tint(AC, 0.88))); doc.rect(x, y, w, rh + 0.6, "F");
-    doc.setFontSize(6); setT(dark ? WHITE : DARK);
+    doc.setFontSize(6.8); setT(dark ? WHITE : DARK);
     doc.text("Interval", c1, y + 3.5, { align: "center" }); doc.text("GPA", c2, y + 3.5, { align: "center" }); doc.text("LG", c3, y + 3.5, { align: "center" });
     doc.setDrawColor(...(dark ? tint(AC, 0.4) : MGREY)); doc.setLineWidth(0.2);
     gi.forEach((row, idx) => {
       const ry = y + rh + 0.6 + idx * rh, next = gi[idx + 1];
       const lab = row.max != null ? `${row.min} – ${row.max}` : (!next ? `00 – ${row.min}` : (idx === 0 ? `${row.min} – 100` : `${next.min} – ${row.min}`));
-      doc.rect(x, ry, w, rh, "S");
+      doc.rect(x, ry, w, rh, "S"); doc.setFontSize(7);
       doc.setFont("helvetica", "normal"); setT(dark ? WHITE : DARK);
       doc.text(lab, c1, ry + 3.1, { align: "center" }); doc.text(String(row.gp), c2, ry + 3.1, { align: "center" });
       doc.setFont("helvetica", "bold"); doc.text(row.grade, c3, ry + 3.1, { align: "center" });
@@ -1764,44 +1766,53 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     info.forEach(([k, val], i) => {
       const cx = x + (i % cols) * cw, cy = y + Math.floor(i / cols) * rh;
       doc.setFont("helvetica", "normal"); doc.setFontSize(7); setT(GREY); doc.text(k.toUpperCase(), cx, cy + 2.5);
-      doc.setFont(serif === "times" ? "times" : "helvetica", "bold"); doc.setFontSize(10); setT(DARK);
+      doc.setFont(serif === "times" ? "times" : "helvetica", "bold"); doc.setFontSize(10); setT(k === "Result" ? (val === "PASSED" ? [5, 150, 105] : RED) : DARK);
       const t = doc.splitTextToSize(String(val), cw - 4)[0]; doc.text(t, cx, cy + 7);
     });
     return y + Math.ceil(info.length / cols) * rh;
   };
 
   // subject table
-  const head = [["Subject", "Full\nMarks", "(A)\nCA", "MCQ", "CQ /\nWritten", "Total", "(B)", "Obtained\nMarks\nA+B", "GP"]];
+  const head = [["Subject", "Full\nMarks", "(A)\nCA", "MCQ", "CQ /\nWritten", "Total", "(B)", "Obtained\nMarks\nA+B", "GP", "LG", "Class\nHigh"]];
   const body = subjectNames.map((nm, i) => {
     const sr = (student.subjectResults || [])[i] || {};
     const f = (x, round) => x != null ? (round ? Math.round(x) : x) : "-";
-    return [nm || `Subject ${i + 1}`, fullOf(i), f(sr.ca, 1), f(sr.mcq), f(sr.cq), f(sr.rawExam), f(sr.b, 1), { content: String(sr.ab != null ? Math.round(sr.ab) : "-"), styles: { fontStyle: "bold" } }, f(sr.gp)];
+    return [nm || `Subject ${i + 1}`, fullOf(i), f(sr.ca, 1), f(sr.mcq), f(sr.cq), f(sr.rawExam), f(sr.b, 1), { content: String(sr.ab != null ? Math.round(sr.ab) : "-"), styles: { fontStyle: "bold" } }, f(sr.gp), { content: String(sr.grade || "-"), styles: { fontStyle: "bold" } }, String(hi[i])];
   });
   const drawTable = (x, y, w, o = {}) => {
-    const base = [14, 13, 14, 18, 13, 11, 24, 10], sum = base.reduce((a, b) => a + b, 0);
-    const f = Math.min(1, (w - 38) / sum);
+    const base = [13, 12, 12, 14, 12, 10, 18, 9, 9, 13], sum = base.reduce((a, b) => a + b, 0);
+    const f = Math.min(1, (w - 34) / sum);
     const cs = { 0: { cellWidth: "auto", fontStyle: "bold" } };
     base.forEach((b, i) => { cs[i + 1] = { halign: "center", cellWidth: +(b * f).toFixed(2) }; });
+    let pad = o.pad;
+    if (!pad && o.fill != null) {
+      const rowH = (H - 14 - y - o.fill - 13) / Math.max(1, body.length);
+      const pv = Math.max(2.4, Math.min(o.maxPad || 6.5, (rowH - 3.6 - (o.bars ? 1.8 : 0)) / 2));
+      pad = { top: pv, bottom: pv + (o.bars ? 1.8 : 0), left: 1.6, right: 1.6 };
+    }
     doc.autoTable({
       head, body, startY: y, margin: { left: x, right: W - x - w }, tableWidth: w,
-      styles: { font: serif, fontSize: o.fs || 8, cellPadding: o.pad || { top: 2.8, bottom: 2.8, left: 2, right: 2 }, textColor: DARK, lineColor: o.line || MGREY, lineWidth: o.lw ?? 0.25 },
+      styles: { font: serif, fontSize: o.fs || 8, cellPadding: pad || { top: 2.8, bottom: 2.8, left: 1.6, right: 1.6 }, textColor: DARK, lineColor: o.line || MGREY, lineWidth: o.lw ?? 0.25 },
       headStyles: { fillColor: o.headFill || AC, textColor: o.headText || WHITE, fontStyle: "bold", fontSize: (o.fs || 8) - 0.8, halign: "center", valign: "middle", lineColor: o.line || MGREY, lineWidth: o.lw ?? 0.25 },
       alternateRowStyles: { fillColor: o.zebra || tint(AC, 0.93) },
       columnStyles: cs,
       didParseCell: (d) => {
-        if (d.section === "body" && d.column.index === 7) {
-          const val = parseFloat(d.cell.raw?.content ?? d.cell.raw);
+        if (d.section === "body" && (d.column.index === 7 || d.column.index === 9)) {
+          const val = parseFloat(body[d.row.index][7]?.content);
           const pc = fullOf(d.row.index) > 0 ? (val / fullOf(d.row.index)) * 100 : 0;
-          d.cell.styles.textColor = pc >= 80 ? GREEN : pc < 33 ? RED : DARK;
+          const failed = ((student.subjectResults || [])[d.row.index] || {}).pass === false;
+          d.cell.styles.textColor = failed ? RED : (d.column.index === 7 && pc >= 80) ? GREEN : DARK;
         }
+        if (d.section === "body" && d.column.index === 10) d.cell.styles.textColor = GREY;
       },
       didDrawCell: (d) => {
         if (o.rules && d.section === "body") { doc.setDrawColor(...MGREY); doc.setLineWidth(0.2); doc.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height); }
         if (o.bars && d.section === "body" && d.column.index === 0) {
           const val = parseFloat((body[d.row.index][7] || {}).content), pc = Math.max(0, Math.min(100, fullOf(d.row.index) > 0 ? (val / fullOf(d.row.index)) * 100 : 0));
+          const failedRow = ((student.subjectResults || [])[d.row.index] || {}).pass === false;
           const bx = d.cell.x + 2, bw = d.cell.width - 4, by = d.cell.y + d.cell.height - 1.9;
           doc.setFillColor(226, 232, 240); doc.roundedRect(bx, by, bw, 1, 0.5, 0.5, "F");
-          doc.setFillColor(...(pc >= 80 ? GREEN : pc < 33 ? RED : AC)); if (pc > 0) doc.roundedRect(bx, by, bw * pc / 100, 1, 0.5, 0.5, "F");
+          doc.setFillColor(...(failedRow ? RED : pc >= 80 ? GREEN : AC)); if (pc > 0) doc.roundedRect(bx, by, bw * pc / 100, 1, 0.5, 0.5, "F");
         }
       },
       ...(o.plain ? { theme: "plain" } : {}),
@@ -1820,7 +1831,7 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
       if (style === "gold") { doc.setDrawColor(...AC); doc.setLineWidth(0.3); doc.roundedRect(cx, cy, cw, ch, 1.5, 1.5, "S"); }
       const mid = cx + cw / 2, dark = style === "dark";
       if (style === "line") {
-        doc.setFont("helvetica", "normal"); doc.setFontSize(20); setT(DARK); doc.text(s.value, cx, cy + 10);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(20); setT(i >= 3 ? AC : DARK); doc.text(s.value, cx, cy + 10);
         doc.setFontSize(6.5); setT(GREY); doc.text(s.label.toUpperCase(), cx, cy + 15);
         doc.setDrawColor(...MGREY); doc.setLineWidth(0.2); doc.line(cx, cy + 17, cx + cw - 4, cy + 17);
         return;
@@ -1841,19 +1852,39 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     doc.text("Authorized Signature", x1 - w / 2, y + 5, { align: "center" });
   };
   const ensure = (y, need) => { if (y + need > H - 12) { doc.addPage(); return 16; } return y; };
-  // grade interval (left) + signatures (right) on the closing row
-  const closing = (y, dark) => {
-    y = ensure(y, 48);
-    drawGI(12, y + 3, 70, dark);
-    const sy = y + 34;
-    doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
-    doc.line(104, sy - 12, 104 + 40, sy - 12); doc.line(150, sy - 12, 150 + 48, sy - 12);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setT(GREY);
-    doc.text("Student Signature", 124, sy - 7, { align: "center" }); doc.text("Authorized Signature", 174, sy - 7, { align: "center" });
+  const drawRemarks = (x, y, w, col) => {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); setT(GREY); doc.text("REMARKS", x, y + 3);
+    doc.setDrawColor(...(col || MGREY)); doc.setLineWidth(0.2);
+    doc.line(x + 20, y + 3.2, x + w, y + 3.2); doc.line(x, y + 10, x + w, y + 10);
+  };
+  // remarks, then grade interval (left) + signatures (right), anchored to the page bottom
+  const closing = (y, dark, o = {}) => {
+    const gx = o.x || 12, need = 62, bottom = o.bottom || 12;
+    y = Math.max(y, H - bottom - need);
+    y = ensure(y, need);
+    drawRemarks(gx, y, W - gx * 2, o.col);
+    const gy = y + 18;
+    drawGI(gx, gy + 3, 76, dark);
+    const sy = gy + 28, col = o.col || DARK;
+    doc.setDrawColor(...col); doc.setLineWidth(0.3);
+    doc.line(104, sy, 104 + 40, sy); doc.line(150, sy, 150 + 48, sy);
+    doc.setFont(o.italic ? "times" : "helvetica", o.italic ? "italic" : "normal"); doc.setFontSize(7.5); setT(GREY);
+    doc.text("Student Signature", 124, sy + 5, { align: "center" }); doc.text("Authorized Signature", 174, sy + 5, { align: "center" });
   };
 
   let y;
-  if (v === "banner") {
+  if (v === "classic") {
+    doc.setDrawColor(...AC); doc.setLineWidth(1.2); doc.rect(8, 8, W - 16, H - 16, "S");
+    doc.setLineWidth(0.3); doc.rect(10.4, 10.4, W - 20.8, H - 20.8, "S");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(21); setT(AC); doc.text(doc.splitTextToSize(institution, W - 40)[0], W / 2, 26, { align: "center" });
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); setT(DARK); doc.text("ANNUAL PROGRESS REPORT", W / 2, 34, { align: "center", charSpace: 1.4 }); doc.setCharSpace(0);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); setT(GREY); doc.text(className || "—", W / 2, 40, { align: "center" });
+    doc.setDrawColor(...AC); doc.setLineWidth(0.5); doc.line(W / 2 - 28, 44, W / 2 + 28, 44);
+    drawInfo(18, 50, W - 36, 3);
+    y = drawTable(14, 76, W - 28, { headFill: AC, zebra: [248, 250, 253], line: MGREY, lw: 0.25, fs: 8.4, fill: 124 }) + 8;
+    y = ensure(y, 40); y = drawSummary(14, y, W - 28, "box") + 4;
+    closing(y, false, { x: 16, bottom: 14 });
+  } else if (v === "banner") {
     doc.setFillColor(...AC); doc.rect(0, 0, W, 44, "F");
     doc.setFillColor(...tint(AC, 0.35)); doc.rect(0, 44, W, 1.6, "F");
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(tint(AC, 0.7)); doc.text("ANNUAL  PROGRESS  REPORT", 14, 14, { charSpace: 1.2 }); doc.setCharSpace(0);
@@ -1861,7 +1892,7 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     doc.setFont("helvetica", "normal"); doc.setFontSize(10); setT(tint(AC, 0.8)); doc.text(className || "—", 14, 36);
     doc.setFillColor(...tint(AC, 0.94)); doc.roundedRect(10, 52, W - 20, 29, 3, 3, "F");
     drawInfo(16, 55, W - 32, 3);
-    y = drawTable(10, 89, W - 20, { headFill: AC, zebra: tint(AC, 0.94), lw: 0.15 }) + 8;
+    y = drawTable(10, 89, W - 20, { headFill: AC, zebra: tint(AC, 0.94), lw: 0.15, fill: 122 }) + 8;
     y = ensure(y, 40); y = drawSummary(10, y, W - 20, "fill") + 4;
     closing(y);
   } else if (v === "certificate") {
@@ -1874,35 +1905,32 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     doc.setFont("times", "italic"); doc.setFontSize(9); setT(GREY); doc.text("This is to certify the following marks were obtained by", W / 2, 57, { align: "center" });
     doc.setFont("times", "bolditalic"); doc.setFontSize(22); setT([66, 32, 6]); doc.text(student.name, W / 2, 68, { align: "center" });
     doc.setFont("times", "normal"); doc.setFontSize(10); setT(GREY);
-    doc.text(`Roll No ${student.roll}   ·   ${subjectNames.length} subjects   ·   Total marks ${maxTotal}`, W / 2, 75, { align: "center" });
-    y = drawTable(14, 83, W - 28, { headFill: AC, zebra: [254, 252, 243], line: tint(AC, 0.6), lw: 0.2, fs: 8.5 }) + 9;
+    doc.text(`Roll No ${student.roll}   ·   ${subjectNames.length} subjects   ·   Total marks ${maxTotal}   ·   ${student.status === "PASS" ? "Passed" : "Failed"}`, W / 2, 75, { align: "center" });
+    y = drawTable(14, 83, W - 28, { headFill: AC, zebra: [254, 252, 243], line: tint(AC, 0.6), lw: 0.2, fs: 8.5, fill: 124 }) + 9;
     y = ensure(y, 40); y = drawSummary(14, y, W - 28, "gold") + 2;
-    y = ensure(y, 48); drawGI(16, y + 8, 70);
-    doc.setDrawColor(...AC); doc.setLineWidth(0.3); doc.line(112, y + 33, 112 + 36, y + 33); doc.line(154, y + 33, 154 + 40, y + 33);
-    doc.setFont("times", "italic"); doc.setFontSize(8); setT(GREY);
-    doc.text("Student Signature", 130, y + 38, { align: "center" }); doc.text("Authorized Signature", 174, y + 38, { align: "center" });
+    closing(y, false, { x: 16, bottom: 17, col: AC, italic: true });
   } else if (v === "compact") {
     doc.setFont("helvetica", "bold"); doc.setFontSize(19); setT(AC); doc.text(doc.splitTextToSize(institution, W - 28)[0], 12, 20);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); setT(GREY); doc.text(`ANNUAL PROGRESS REPORT  ·  ${className || "—"}`, 12, 26.5);
     doc.setDrawColor(...AC); doc.setLineWidth(0.9); doc.line(12, 30, W - 12, 30);
     drawInfo(12, 34, W - 24, 3);
-    y = drawTable(12, 62, W - 24, { headFill: tint(AC, 0.88), headText: AC, zebra: WHITE, line: tint(AC, 0.7), lw: 0.25, fs: 8.2 }) + 7;
+    y = drawTable(12, 62, W - 24, { headFill: tint(AC, 0.88), headText: AC, zebra: WHITE, line: tint(AC, 0.7), lw: 0.25, fs: 8.2, fill: 122 }) + 7;
     y = ensure(y, 40); y = drawSummary(12, y, W - 24, "box") + 4;
     closing(y);
   } else if (v === "minimal") {
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(GREY); doc.text(institution.toUpperCase(), 14, 18, { charSpace: 1.4 }); doc.setCharSpace(0);
     doc.setFontSize(8); doc.text(`ANNUAL PROGRESS REPORT  ·  ${className || "—"}`, 14, 23);
     doc.setFont("helvetica", "normal"); doc.setFontSize(26); setT(DARK); doc.text(doc.splitTextToSize(student.name, W - 28)[0], 14, 42);
-    drawInfo(14, 48, W - 28, 5);
-    y = drawSummary(14, 66, W - 28, "line") + 6;
-    y = drawTable(14, y, W - 28, { plain: true, headFill: WHITE, headText: GREY, zebra: WHITE, lw: 0, rules: true, fs: 8.2, pad: { top: 3.4, bottom: 3.4, left: 2, right: 2 } }) + 8;
+    drawInfo(14, 48, W - 28, 3);
+    y = drawSummary(14, 74, W - 28, "line") + 6;
+    y = drawTable(14, y, W - 28, { plain: true, headFill: WHITE, headText: GREY, zebra: WHITE, lw: 0, rules: true, fs: 8.2, fill: 76 }) + 8;
     closing(y);
   } else if (v === "bars") {
     doc.setFillColor(...AC); doc.rect(0, 0, W, 34, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(17); setT(WHITE); doc.text(doc.splitTextToSize(institution, W - 28)[0], 12, 16);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); setT(tint(AC, 0.7)); doc.text(`ANNUAL PROGRESS REPORT  ·  ${className || "—"}`, 12, 24);
-    drawInfo(12, 40, W - 24, 5);
-    y = drawTable(12, 58, W - 24, { headFill: AC, zebra: WHITE, line: [226, 232, 240], lw: 0.15, bars: true, pad: { top: 3, bottom: 4.6, left: 2, right: 2 }, rules: true }) + 8;
+    drawInfo(12, 40, W - 24, 3);
+    y = drawTable(12, 66, W - 24, { headFill: AC, zebra: WHITE, line: [226, 232, 240], lw: 0.15, bars: true, fill: 122, rules: true }) + 8;
     y = ensure(y, 40); y = drawSummary(12, y, W - 24, "dark") + 4;
     closing(y);
   } else if (v === "sidebar") {
@@ -1916,25 +1944,26 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     doc.setFontSize(14); setT(AC); doc.text((student.name || "?")[0].toUpperCase(), 20, sy + 12.4, { align: "center" });
     sy += 21; doc.setFontSize(11); setT(WHITE);
     const nm = doc.splitTextToSize(student.name, SW - 16); doc.text(nm.slice(0, 2), 8, sy); sy += Math.min(2, nm.length) * 5 + 4;
-    [["Class", className || "—"], ["Roll No", String(student.roll)], ["Total Subjects", String(subjectNames.length)], ["Total Marks", String(maxTotal)]].forEach(([k, val]) => {
+    [["Class", className || "—"], ["Roll No", String(student.roll)], ["Total Subjects", String(subjectNames.length)], ["Total Marks", String(maxTotal)], ["Result", student.status === "PASS" ? "PASSED" : "FAILED"]].forEach(([k, val]) => {
       doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setT(tint(AC, 0.7)); doc.text(k.toUpperCase(), 8, sy);
-      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); setT(WHITE); doc.text(String(val), 8, sy + 4.6); sy += 9.5;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); setT(k === "Result" ? (val === "PASSED" ? [110, 231, 183] : [252, 165, 165]) : WHITE); doc.text(String(val), 8, sy + 4.6); sy += 9.5;
     });
     sy += 2; doc.setDrawColor(...tint(AC, 0.3)); doc.setLineWidth(0.3); doc.line(8, sy, SW - 8, sy); sy += 6;
     stats.forEach((s) => {
       doc.setFont("helvetica", "normal"); doc.setFontSize(6.3); setT(tint(AC, 0.7)); doc.text(s.label.toUpperCase(), 8, sy);
       doc.setFont("helvetica", "bold"); doc.setFontSize(13); setT(WHITE); doc.text(s.value, 8, sy + 5.6); sy += 12;
     });
-    drawGI(8, Math.max(sy + 6, 205), SW - 16, true);
+    drawGI(8, Math.max(sy + 6, H - 56), SW - 16, true);
     doc.setFont("helvetica", "bold"); doc.setFontSize(15); setT(AC); doc.text("Subject-wise marks", SW + 8, 20);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(GREY); doc.text("Obtained marks, grade points and breakdown", SW + 8, 26);
-    y = drawTable(SW + 8, 32, W - SW - 16, { headFill: AC, zebra: tint(AC, 0.94), fs: 7.2, lw: 0.2, pad: { top: 2.8, bottom: 2.8, left: 1.4, right: 1.4 } }) + 12;
-    y = ensure(y, 22);
+    y = drawTable(SW + 8, 32, W - SW - 16, { headFill: AC, zebra: tint(AC, 0.94), fs: 6.4, lw: 0.2, fill: 44, maxPad: 12 }) + 8;
+    y = Math.max(y, H - 52); y = ensure(y, 40);
+    drawRemarks(SW + 8, y, W - SW - 16);
+    const sy2 = y + 28;
     doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
-    const mw = W - SW - 16;
-    doc.line(SW + 8, y + 14, SW + 8 + 44, y + 14); doc.line(W - 8 - 44, y + 14, W - 8, y + 14);
+    doc.line(SW + 8, sy2, SW + 8 + 40, sy2); doc.line(W - 8 - 40, sy2, W - 8, sy2);
     doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setT(GREY);
-    doc.text("Student Signature", SW + 8 + 22, y + 19, { align: "center" }); doc.text("Authorized Signature", W - 8 - 22, y + 19, { align: "center" });
+    doc.text("Student Signature", SW + 8 + 20, sy2 + 5, { align: "center" }); doc.text("Authorized Signature", W - 8 - 20, sy2 + 5, { align: "center" });
   }
 };
 
@@ -1961,285 +1990,10 @@ const downloadMarksheet = async (student, project, showToast, opts = {}) => {
 
   const T = getMarksheetTheme();
   const layoutKey = opts.layout || getMarksheetLayoutKey();
-  if (layoutKey !== "classic") {
-    drawMarksheetVariant(doc, layoutKey, student, project, T);
-    const fn = `${student.name.replace(/\s+/g, "_")}_Marksheet.pdf`;
-    if (opts.returnBlob) return { blob: doc.output("blob"), fileName: fn };
-    doc.save(fn); showToast("✓ Marksheet downloaded!");
-    return;
-  }
-  const BLACK  = [0, 0, 0];
-  const WHITE  = [255, 255, 255];
-  const LGREY  = [245, 245, 245];
-  const MGREY  = [200, 200, 200];
-  const DGREY  = [80, 80, 80];
-  const DARK   = [15, 28, 46];
-  const GREEN  = [16, 185, 129];
-  const RED    = [239, 68, 68];
-
-  // ── Outer border ─────────────────────────────────────────────────────────────
-  doc.setDrawColor(...BLACK);
-  doc.setLineWidth(1.2);
-  doc.setDrawColor(...T.border);
-  doc.rect(8, 8, W - 16, H - 16, "S");
-  if (T.innerFrame) { doc.setLineWidth(0.3); doc.rect(10.2, 10.2, W - 20.4, H - 20.4, "S"); doc.setLineWidth(1.2); }
-
-  // ── Header: Institution name ──────────────────────────────────────────────────
-  const institution = project.institution || "Institution";
-  const examName    = project.examName    || "Annual Progress Report";
-  const className   = project.className   || "";
-
-  // Grade-based color accent
-  const gradeAccent = student.status === "FAIL" ? [220,38,38] :
-    student.grade==="A+"||student.grade==="A" ? [5,150,105] :
-    student.grade==="A-"||student.grade==="B" ? [14,100,180] :
-    student.grade==="C" ? [180,130,0] : [107,114,128];
-  // Top color strip
-  doc.setFillColor(...(T.strip1 || gradeAccent.map(v=>Math.min(255,Math.round(v*0.8+150)))));
-  doc.rect(0,0,W,3,"F");
-  doc.setFillColor(...(T.strip2 || gradeAccent.map(v=>Math.min(255,Math.round(v*0.6+170)))));
-  doc.rect(0,3,W,1.5,"F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.setTextColor(...(T.accent || gradeAccent));
-  doc.text(institution, W / 2, 21, { align: "center" });
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...DGREY);
-  doc.text(className || "—", W / 2, 27, { align: "center" });
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.setTextColor(...DARK);
-  doc.text("ANNUAL", W / 2, 34, { align: "center" });
-  doc.text("PROGRESS REPORT", W / 2, 40, { align: "center" });
-
-  // ── Grade Interval table (top right) ─────────────────────────────────────────
-  const gi = project.gradingScale || [
-    { min:80, max:100, gp:5, grade:"A+" }, { min:70, max:79, gp:4, grade:"A" },
-    { min:60, max:69, gp:3.5, grade:"A-" }, { min:50, max:59, gp:3, grade:"B" },
-    { min:40, max:49, gp:2, grade:"C" }, { min:33, max:39, gp:1, grade:"D" }, { min:0, max:32, gp:0, grade:"F" },
-  ];
-  const gx = W - 70, gy = 12, gw = 60, gh = 5;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(7); doc.setTextColor(...DARK);
-  doc.text("Grade Interval", gx + gw / 2, gy + 4, { align: "center" });
-  // header row
-  doc.setDrawColor(...MGREY); doc.setLineWidth(0.3);
-  doc.rect(gx, gy + 5.5, gw, gh, "FD");
-  doc.setFillColor(...LGREY); doc.rect(gx, gy + 5.5, gw, gh, "F");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(6); doc.setTextColor(...DARK);
-  doc.text("Grade Interval", gx + 14, gy + 9.3, { align: "center" });
-  doc.text("GPA",            gx + 42, gy + 9.3, { align: "center" });
-  doc.text("LG",             gx + 56, gy + 9.3, { align: "center" });
-  // data rows
-  const sortedGi = [...gi].sort((a, b) => b.min - a.min);
-  sortedGi.forEach((row, idx) => {
-    const ry = gy + 5.5 + (idx + 1) * gh;
-    if (idx % 2 === 1) { doc.setFillColor(248, 248, 248); doc.rect(gx, ry, gw, gh, "F"); }
-    doc.setDrawColor(...MGREY); doc.rect(gx, ry, gw, gh, "S");
-    doc.setFont("helvetica", "normal"); doc.setFontSize(6); doc.setTextColor(...DARK);
-    const nextRow = sortedGi[idx + 1];
-    const minLabel = row.max != null ? `${row.min} – ${row.max}` : (!nextRow ? `00 – ${row.min}` : (idx === 0 ? `${row.min} – 100` : `${nextRow.min} – ${row.min}`));
-    doc.text(minLabel,       gx + 14, ry + 3.6, { align: "center" });
-    doc.text(String(row.gp), gx + 42, ry + 3.6, { align: "center" });
-    doc.text(row.grade,      gx + 56, ry + 3.6, { align: "center" });
-  });
-
-  // ── Student Info fields ───────────────────────────────────────────────────────
-  const infoY = 46;
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...DARK);
-  doc.text("Student Name  :", 12, infoY + 6);
-  doc.text("Class             :", 12, infoY + 13);
-  doc.text("Roll No          :", 12, infoY + 20);
-
-  doc.setFont("helvetica", "bold");
-  doc.text(student.name, 48, infoY + 6);
-  doc.text(className || "—", 48, infoY + 13);
-  doc.text(String(student.roll), 48, infoY + 20);
-
-  const subjectNames = (project.subjectNames && project.subjectNames.length > 0) ? project.subjectNames : Array.from({ length: project.subjectCount }, (_, i) => `Subject ${i + 1}`);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...DARK);
-  doc.text("Total Subjects  :", W / 2 - 10, infoY + 13);
-  doc.text("Total Marks     :", W / 2 - 10, infoY + 20);
-  doc.setFont("helvetica", "bold");
-  doc.text(String(subjectNames.length), W / 2 + 28, infoY + 13);
-  const maxTotalMarks = (project.subjectSettings || []).reduce((acc, ss) => {
-    return acc + Math.round((ss.caFull || 30) + ((ss.examPct || 70) / 100) * (ss.examFull || 100));
-  }, 0) || (project.subjectCount * 100);
-  doc.text(String(maxTotalMarks), W / 2 + 28, infoY + 20);
-
-  // underlines
-  doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
-  doc.line(48, infoY + 7, 100, infoY + 7);
-  doc.line(48, infoY + 14, 85, infoY + 14);
-  doc.line(48, infoY + 21, 85, infoY + 21);
-  doc.line(W / 2 + 28, infoY + 14, W - 12, infoY + 14);
-  doc.line(W / 2 + 28, infoY + 21, W - 12, infoY + 21);
-
-  // ── Subject Marks Table ───────────────────────────────────────────────────────
-  const subSettings = project.subjectSettings || Array(project.subjectCount).fill(null).map(() => ({ caFull: 30, examFull: 100, examPct: 70 }));
-  const gpFn    = makeGetGP(project.gradingScale || null);
-  const gradeFn = makeGetGrade(project.gradingScale || null);
-
-  // Columns matching B&W: Subject | Full Marks | (A) CA | MCQ/Oral | Creative/Written | Total | (B) | Obtained A+B | GP
-  const tableHead = [[
-    "Subject",
-    "Full\nMarks",
-    "(A)\nCA",
-    "MCQ",
-    "CQ /\nWritten",
-    "Total",
-    "(B)",
-    "Obtained\nMarks\nA+B",
-    "GP",
-  ]];
-
-  const tableBody = subjectNames.map((subName, i) => {
-    const sr  = (student.subjectResults || [])[i] || {};
-    const ss  = subSettings[i] || { caFull: 30, examFull: 100, examPct: 70 };
-    const subFull = Math.round((ss.caFull || 30) + ((ss.examPct || 70) / 100) * (ss.examFull || 100));
-    const ca      = sr.ca      != null ? Math.round(sr.ca)  : "-";
-    const mcq     = sr.mcq     != null ? sr.mcq             : "-";
-    const cq      = sr.cq      != null ? sr.cq              : "-";
-    const rawExam = sr.rawExam != null ? sr.rawExam         : "-";
-    const b       = sr.b       != null ? Math.round(sr.b)   : "-";
-    const ab      = sr.ab      != null ? Math.round(sr.ab)  : "-";
-    const gp      = sr.gp      != null ? sr.gp              : "-";
-
-    return [
-      subName || `Subject ${i + 1}`,
-      subFull,
-      ca,
-      mcq,
-      cq,
-      rawExam,
-      b,
-      { content: String(ab), styles: { fontStyle: "bold" } },
-      gp,
-    ];
-  });
-
-  doc.autoTable({
-    head: tableHead,
-    body: tableBody,
-    startY: infoY + 26,
-    styles: {
-      font: "helvetica",
-      fontSize: 8,
-      cellPadding: { top: 3, bottom: 3, left: 2.5, right: 2.5 },
-      textColor: DARK,
-      lineColor: MGREY,
-      lineWidth: 0.3,
-    },
-    headStyles: {
-      fillColor: T.headFill,
-      textColor: T.headText,
-      fontStyle: "bold",
-      fontSize: 7,
-      cellPadding: { top: 2.5, bottom: 2.5, left: 2.5, right: 2.5 },
-      halign: "center",
-      valign: "middle",
-      lineColor: T.border,
-      lineWidth: 0.4,
-    },
-    alternateRowStyles: { fillColor: T.zebra },
-    columnStyles: {
-      0: { cellWidth: 'auto', fontStyle: "bold" },
-      1: { halign: "center", cellWidth: 14 },
-      2: { halign: "center", cellWidth: 13 },
-      3: { halign: "center", cellWidth: 14 },
-      4: { halign: "center", cellWidth: 18 },
-      5: { halign: "center", cellWidth: 13 },
-      6: { halign: "center", cellWidth: 11 },
-      7: { halign: "center", cellWidth: 24, fontStyle: "bold" },
-      8: { halign: "center", cellWidth: 10 },
-    },
-    tableWidth: W - 20,
-    didParseCell: (data) => {
-      if (data.section === "body") {
-        if (data.column.index === 7) {
-          const v = parseFloat(data.cell.raw?.content ?? data.cell.raw);
-          const ss = subSettings[data.row.index] || {};
-          const sf = Math.round((ss.caFull || 30) + ((ss.examPct || 70) / 100) * (ss.examFull || 100));
-          const pct = sf > 0 ? (v / sf) * 100 : 0;
-          data.cell.styles.textColor = pct >= 80 ? GREEN : pct < 33 ? RED : DARK;
-        }
-      }
-    },
-    margin: { left: 10, right: 10 },
-    tableLineColor: T.border,
-    tableLineWidth: 0.5,
-  });
-
-  // ── Result Summary row ────────────────────────────────────────────────────────
-  const rsY = doc.lastAutoTable.finalY + 8;
-  const meritRanks = getMeritRank(project.students);
-  const myRank     = meritRanks[String(student.roll)] || "—";
-
-  // Three-cell summary: Total Obtained | Percentage | Total GP
-  const sumW = (W - 20) / 3;
-  [
-    { label: "Total Obtained Marks", value: String(student.total != null ? Math.round(student.total) : "—") },
-    { label: "Percentage of Marks (%)", value: (() => {
-      const maxMarks = subjectNames.reduce((acc, _, i) => {
-        const ss = subSettings[i] || { caFull: 30, examFull: 100, examPct: 70 };
-        return acc + Math.round((ss.caFull || 30) + ((ss.examPct || 70) / 100) * (ss.examFull || 100));
-      }, 0);
-      return maxMarks > 0 ? ((student.total / maxMarks) * 100).toFixed(1) + "%" : "—";
-    })() },
-    { label: "Total GP", value: String((student.subjectResults||[]).reduce((s,r)=>s+(r.gp||0),0).toFixed(2)), large: true },
-  ].forEach(({ label, value, large }, i) => {
-    const tx = 10 + i * sumW;
-    doc.setDrawColor(...BLACK); doc.setLineWidth(0.4);
-    doc.setDrawColor(...T.border);
-    doc.rect(tx, rsY, sumW, 20, "S");
-    doc.setFont("helvetica", "bold"); doc.setFontSize(7); doc.setTextColor(...DARK);
-    doc.text(label, tx + sumW / 2, rsY + 5, { align: "center" });
-    doc.setDrawColor(...MGREY); doc.setLineWidth(0.3);
-    doc.line(tx + 6, rsY + 8, tx + sumW - 6, rsY + 8);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(large ? 14 : 11);
-    if (large) doc.setTextColor(...T.value); else doc.setTextColor(...DARK);
-    doc.text(value, tx + sumW / 2, rsY + 16, { align: "center" });
-  });
-
-  // ── GPA / LG / Merit Position row ────────────────────────────────────────────
-  const gpRowY = rsY + 26;
-  const gpCols = [
-    { label: "GPA",            value: String(student.gpa) },
-    { label: "LG",             value: student.grade || gradeFn(student.gpa) },
-    { label: "Merit Position", value: `#${myRank}` },
-  ];
-  const gpW = (W - 20) / 3;
-  gpCols.forEach(({ label, value }, i) => {
-    const tx = 10 + i * gpW;
-    doc.setDrawColor(...BLACK); doc.setLineWidth(0.4);
-    doc.setDrawColor(...T.border);
-    doc.rect(tx, gpRowY, gpW, 20, "S");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.setTextColor(...DARK);
-    doc.text(label, tx + gpW / 2, gpRowY + 6, { align: "center" });
-    doc.setDrawColor(...MGREY); doc.setLineWidth(0.3);
-    doc.line(tx + 8, gpRowY + 10, tx + gpW - 8, gpRowY + 10);
-    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...T.value);
-    doc.text(value, tx + gpW / 2, gpRowY + 17, { align: "center" });
-  });
-
-  // ── Signature lines ───────────────────────────────────────────────────────────
-  const sigY = gpRowY + 28;
-  doc.setDrawColor(...DARK); doc.setLineWidth(0.3);
-  doc.line(14, sigY, 70, sigY);
-  doc.line(W - 70, sigY, W - 14, sigY);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...DGREY);
-  doc.text("Student Signature", 42, sigY + 5, { align: "center" });
-  doc.text("Authorized Signature", W - 42, sigY + 5, { align: "center" });
-
-  const fileName = `${student.name.replace(/\s+/g, "_")}_Marksheet.pdf`;
-  if (opts.returnBlob) return { blob: doc.output("blob"), fileName };
-  doc.save(fileName);
-  showToast("✓ Marksheet downloaded!");
+  drawMarksheetVariant(doc, layoutKey, student, project, T);
+  const fn = `${student.name.replace(/\s+/g, "_")}_Marksheet.pdf`;
+  if (opts.returnBlob) return { blob: doc.output("blob"), fileName: fn };
+  doc.save(fn); showToast("✓ Marksheet downloaded!");
 };
 
 // ─── ZIP: every student's marksheet as its own PDF ───────────────────────────
@@ -4462,11 +4216,6 @@ export default function Home() {
                   const failKeys=Object.keys(failBuckets).map(Number).filter(n=>n>0).sort((a,b)=>a-b);
                                     return(
                     <>
-                      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,overflowX:"auto"}}>
-                        {projects.map((p,i)=>(
-                          <button key={p.id} className="chip" data-on={i===activeProjectIndex?"1":"0"} onClick={()=>setActiveProjectIndex(i)}>{p.examName||p.id}</button>
-                        ))}
-                      </div>
                       <SectionHeader label="Analytics" title="Stats" subtitle={`${activeProject.examName} · ${total} students`}/>
                       <Card style={{marginBottom:14,borderRadius:14,padding:18}}>
                         <div style={{display:"flex",alignItems:"center",gap:18}}>
