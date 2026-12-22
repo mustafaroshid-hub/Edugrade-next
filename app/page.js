@@ -1705,7 +1705,7 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const DARK = [15, 28, 46], GREY = [100, 116, 132], MGREY = [205, 210, 218], WHITE = [255, 255, 255];
   const GREEN = [16, 185, 129], RED = [239, 68, 68];
-  const defaults = { classic: [30, 58, 138], banner: [12, 74, 110], compact: [67, 56, 202], sidebar: [4, 120, 87], minimal: [51, 65, 85], bars: [10, 29, 54], certificate: [161, 98, 7] };
+  const defaults = { classic: [0, 0, 0], banner: [12, 74, 110], compact: [67, 56, 202], sidebar: [4, 120, 87], minimal: [51, 65, 85], bars: [10, 29, 54], certificate: [161, 98, 7] };
   const AC = v === "certificate" ? defaults.certificate : (T.accent || defaults[v]);
   const tint = (c, t) => c.map(x => Math.round(x + (255 - x) * t));
   const serif = v === "certificate" ? "times" : "helvetica";
@@ -1881,7 +1881,7 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     doc.setFont("helvetica", "normal"); doc.setFontSize(9); setT(GREY); doc.text(className || "—", W / 2, 40, { align: "center" });
     doc.setDrawColor(...AC); doc.setLineWidth(0.5); doc.line(W / 2 - 28, 44, W / 2 + 28, 44);
     drawInfo(18, 50, W - 36, 3);
-    y = drawTable(14, 76, W - 28, { headFill: AC, zebra: [248, 250, 253], line: MGREY, lw: 0.25, fs: 8.4, fill: 124 }) + 8;
+    y = drawTable(14, 76, W - 28, { headFill: [232, 232, 232], headText: [0, 0, 0], zebra: [250, 250, 250], line: [90, 90, 90], lw: 0.25, fs: 8.4, fill: 124 }) + 8;
     y = ensure(y, 40); y = drawSummary(14, y, W - 28, "box") + 4;
     closing(y, false, { x: 16, bottom: 14 });
   } else if (v === "banner") {
@@ -1956,7 +1956,7 @@ const drawMarksheetVariant = (doc, v, student, project, T) => {
     drawGI(8, Math.max(sy + 6, H - 56), SW - 16, true);
     doc.setFont("helvetica", "bold"); doc.setFontSize(15); setT(AC); doc.text("Subject-wise marks", SW + 8, 20);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); setT(GREY); doc.text("Obtained marks, grade points and breakdown", SW + 8, 26);
-    y = drawTable(SW + 8, 32, W - SW - 16, { headFill: AC, zebra: tint(AC, 0.94), fs: 6.4, lw: 0.2, fill: 44, maxPad: 12 }) + 8;
+    y = drawTable(SW + 8, 32, W - SW - 16, { headFill: AC, zebra: tint(AC, 0.94), fs: 6.8, lw: 0.2, pad: { top: 3, bottom: 3, left: 1.4, right: 1.4 } }) + 8;
     y = Math.max(y, H - 52); y = ensure(y, 40);
     drawRemarks(SW + 8, y, W - SW - 16);
     const sy2 = y + 28;
